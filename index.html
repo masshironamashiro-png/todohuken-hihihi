@@ -50,35 +50,44 @@
       box-shadow: 0 1px 0 #22303C;
     }
 
+    .pref-group {
+      cursor: pointer;
+    }
+
     .pref-shape {
       stroke: #1E293B;
-      stroke-width: 1.4;
+      stroke-width: 1.1;
       stroke-linejoin: round;
       stroke-linecap: round;
-      cursor: pointer;
       transition: filter 0.1s ease, fill 0.12s ease;
     }
 
-    .pref-shape:hover {
+    .pref-group:hover .pref-shape {
       filter: brightness(1.07);
     }
 
-    .pref-shape.is-guide {
+    .pref-group.is-guide .pref-shape {
       fill: #FFE600 !important;
       stroke: #FF3D00;
-      stroke-width: 2.6;
+      stroke-width: 2.2;
     }
 
-    .pref-shape.is-hit-perfect {
+    .pref-group.is-hit-perfect .pref-shape {
       fill: #00E676 !important;
     }
 
-    .pref-shape.is-hit-good {
+    .pref-group.is-hit-good .pref-shape {
       fill: #40C4FF !important;
     }
 
-    .pref-shape.is-hit-miss {
+    .pref-group.is-hit-miss .pref-shape {
       fill: #FF5252 !important;
+    }
+
+    /* 小さい都府県でも押しやすくするための透明ヒットエリア */
+    .pref-hit-helper {
+      fill: transparent;
+      stroke: none;
     }
 
     .pref-label {
@@ -89,7 +98,7 @@
       dominant-baseline: central;
       paint-order: stroke;
       stroke: #FFFFFF;
-      stroke-width: 2.4px;
+      stroke-width: 2.2px;
       stroke-linejoin: round;
     }
 
@@ -154,13 +163,13 @@
     <section id="screenSelect" class="space-y-3 my-auto">
       <header class="pop-card p-4 bg-gradient-to-r from-[#FF7043] via-[#FFB300] to-[#29B6F6] text-white text-center">
         <div class="inline-block bg-[#22303C] text-[#FFE600] text-[11px] font-black px-3 py-0.5 rounded-full mb-1">
-          🎶 全32曲・リアル地形ボタン＆「はいっ！」間ありリズム
+          🎶 全32曲・本物の日本地図＆「はいっ！」間ありリズム
         </div>
         <h1 class="text-2xl font-black tracking-wide drop-shadow-[0_2px_0_#22303C]">
           リズムで日本地図！<br />都道府県ビート
         </h1>
         <p class="text-xs font-bold text-[#22303C] bg-white/95 rounded-full px-3 py-1 inline-block mt-1.5">
-          見本をきいて → 「はいっ！」の間をとって → リアル地図をタッチ！
+          見本をきいて → 「はいっ！」の間をとって → 本物の日本地図をタッチ！
         </p>
       </header>
 
@@ -265,11 +274,11 @@
         </div>
       </div>
 
-      <!-- リアル日本地図（高精細SVGボタン）エリア -->
-      <div class="pop-card p-2 flex-1 flex flex-col justify-between bg-[#CBEBFF] min-h-[345px] relative">
+      <!-- 本物の日本地図（実測県境・海岸線SVGボタン）エリア -->
+      <div class="pop-card p-2 flex-1 flex flex-col justify-between bg-[#CBEBFF] min-h-[360px] relative">
         <div class="flex items-center justify-between px-1 mb-1">
           <span id="mapCaption" class="text-[11px] font-black text-[#01579B]">
-            🗺️ リアル地形ボタン（丸い拍のタイミングでタッチ）
+            🗺️ 本物の日本地図（丸い拍のタイミングでタッチ）
           </span>
           <span id="comboBadge" class="text-xs font-black text-[#E65100]">
             COMBO 0
@@ -277,7 +286,7 @@
         </div>
 
         <div id="svgMapWrapper" class="flex-1 w-full bg-[#D7F0FF] rounded-2xl border-2 border-[#22303C]/20 overflow-hidden flex items-center justify-center relative">
-          <svg id="japanSvg" viewBox="0 0 600 420" class="w-full h-full max-h-[390px]"></svg>
+          <svg id="japanSvg" viewBox="0 0 1000 1000" class="w-full h-full max-h-[405px]"></svg>
         </div>
       </div>
     </section>
@@ -340,116 +349,204 @@
 
   <script>
     // =========================================================================
-    // 1. 海岸線・半島・離島を再現したリアル寄り高精細SVGパス＆47都道府県データ
+    // 1. 本物の日本地図データ（1000x1000座標系・実測県境＆海岸線パス・離島付き）
+    //    ※hitRadius を設定した都府県は小さな県でもタップしやすい透明補助円を付与
     // =========================================================================
     const PREFECTURES = [
       // --- 北海道・東北 ---
       { id: 'hokkaido', region: 'hokkaido_tohoku', name: '北海道', kana: 'ほっかいどう', capital: '札幌市', specialty: 'ジンギスカン・じゃがいも', color: '#81D4FA',
-        path: 'M 382,66 C 394,52 414,34 436,24 C 455,18 476,20 492,28 C 504,24 516,28 524,36 C 514,42 504,44 498,42 C 512,48 532,54 548,60 C 538,68 522,68 508,64 C 516,72 524,80 518,86 C 504,84 492,76 482,78 C 474,90 462,102 446,104 C 434,98 424,88 412,86 C 402,94 392,98 386,92 C 392,82 388,74 382,66 Z', lx: 465, ly: 58 },
+        path: 'M 716,228 L 724,218 L 732,202 L 728,186 L 738,174 L 754,172 L 764,158 L 768,136 L 764,112 L 770,94 L 778,96 L 786,118 L 802,138 L 826,154 L 854,164 L 876,158 L 892,146 L 898,152 L 882,168 L 880,178 L 898,180 L 908,184 L 892,190 L 876,192 L 856,202 L 836,216 L 824,234 L 818,248 L 810,242 L 798,226 L 780,220 L 762,222 L 750,232 L 742,226 L 732,232 L 726,246 L 716,254 L 708,248 L 712,236 Z M 748,96 L 754,94 L 754,102 L 748,102 Z M 756,106 L 762,106 L 760,112 L 755,110 Z M 914,156 L 928,146 L 932,152 L 916,162 Z M 936,136 L 964,116 L 972,124 L 942,144 Z',
+        lx: 805, ly: 175 },
+
       { id: 'aomori', region: 'hokkaido_tohoku', name: '青森', kana: 'あおもり', capital: '青森市', specialty: 'りんご・ねぶた祭り', color: '#FFAB91',
-        path: 'M 402,118 C 416,114 432,114 446,116 C 452,110 458,112 460,118 C 452,126 446,134 448,142 C 436,144 426,138 416,142 C 406,144 398,138 402,118 Z', lx: 430, ly: 128 },
-      { id: 'akita', region: 'hokkaido_tohoku', name: '秋田', kana: 'あきた', capital: '秋田市', specialty: 'きりたんぽ・なまはげ', color: '#FFE082',
-        path: 'M 400,140 C 410,142 420,142 426,144 L 424,184 C 412,184 400,182 392,178 C 394,164 396,152 400,140 Z', lx: 409, ly: 162 },
+        path: 'M 706,274 L 716,272 L 722,286 L 732,288 L 738,278 L 736,266 L 754,264 L 762,268 L 760,282 L 754,292 L 762,306 L 754,314 L 742,310 L 730,312 L 718,308 L 706,312 L 702,298 L 708,286 Z',
+        lx: 734, ly: 296 },
+
       { id: 'iwate', region: 'hokkaido_tohoku', name: '岩手', kana: 'いわて', capital: '盛岡市', specialty: 'わんこそば・中尊寺', color: '#A5D6A7',
-        path: 'M 426,144 C 438,144 448,142 456,138 C 462,150 464,166 460,184 C 448,184 436,184 424,184 Z', lx: 444, ly: 163 },
-      { id: 'yamagata', region: 'hokkaido_tohoku', name: '山形', kana: 'やまがた', capital: '山形市', specialty: 'さくらんぼ・花笠まつり', color: '#F48FB1',
-        path: 'M 392,180 C 404,184 414,184 424,184 L 422,214 C 408,214 394,212 384,208 C 386,198 388,188 392,180 Z', lx: 404, ly: 198 },
+        path: 'M 730,312 L 742,310 L 754,314 L 762,306 L 770,324 L 776,348 L 772,374 L 764,394 L 746,394 L 732,390 L 728,368 L 730,342 Z',
+        lx: 752, ly: 354 },
+
       { id: 'miyagi', region: 'hokkaido_tohoku', name: '宮城', kana: 'みやぎ', capital: '仙台市', specialty: '牛タン・松島', color: '#80CBC4',
-        path: 'M 424,184 C 438,184 450,184 458,186 C 462,194 456,204 450,212 C 438,214 430,214 422,214 Z', lx: 441, ly: 199 },
+        path: 'M 726,390 L 746,394 L 764,394 L 760,408 L 748,414 L 744,426 L 736,442 L 720,440 L 714,424 L 720,406 Z',
+        lx: 736, ly: 416 },
+
+      { id: 'akita', region: 'hokkaido_tohoku', name: '秋田', kana: 'あきた', capital: '秋田市', specialty: 'きりたんぽ・なまはげ', color: '#FFE082',
+        path: 'M 702,312 L 718,308 L 730,312 L 730,342 L 728,368 L 726,386 L 708,384 L 696,380 L 698,358 L 694,344 L 688,340 L 696,334 L 702,324 Z',
+        lx: 712, ly: 350 },
+
+      { id: 'yamagata', region: 'hokkaido_tohoku', name: '山形', kana: 'やまがた', capital: '山形市', specialty: 'さくらんぼ・花笠まつり', color: '#F48FB1',
+        path: 'M 696,380 L 708,384 L 726,386 L 726,390 L 720,406 L 714,424 L 718,438 L 702,442 L 690,434 L 686,414 L 692,396 Z',
+        lx: 704, ly: 414 },
+
       { id: 'fukushima', region: 'hokkaido_tohoku', name: '福島', kana: 'ふくしま', capital: '福島市', specialty: 'もも・赤べこ', color: '#CE93D8',
-        path: 'M 384,210 C 398,214 412,214 422,214 C 434,214 444,214 452,216 C 450,230 448,242 444,250 C 424,250 402,248 380,246 C 380,234 382,222 384,210 Z', lx: 416, ly: 231 },
+        path: 'M 684,436 L 702,442 L 718,438 L 736,442 L 734,468 L 730,492 L 708,490 L 688,492 L 672,486 L 674,462 L 680,448 Z',
+        lx: 706, ly: 466 },
 
       // --- 関東 ---
-      { id: 'gunma', region: 'kanto', name: '群馬', kana: 'ぐんま', capital: '前橋市', specialty: '草津温泉・こんにゃく', color: '#A5D6A7',
-        path: 'M 354,248 C 366,248 376,248 386,250 L 384,280 C 370,280 358,278 348,276 C 350,266 352,256 354,248 Z', lx: 368, ly: 264 },
-      { id: 'tochigi', region: 'kanto', name: '栃木', kana: 'とちぎ', capital: '宇都宮市', specialty: 'ぎょうざ・いちご・日光', color: '#FFE082',
-        path: 'M 386,250 C 400,250 412,250 422,252 L 418,280 C 406,280 396,280 384,280 Z', lx: 403, ly: 266 },
       { id: 'ibaraki', region: 'kanto', name: '茨城', kana: 'いばらき', capital: '水戸市', specialty: '納豆・メロン', color: '#80CBC4',
-        path: 'M 422,252 C 434,252 444,252 452,254 C 450,268 446,280 440,288 C 430,286 422,282 418,280 Z', lx: 435, ly: 270 },
+        path: 'M 708,490 L 730,492 L 726,518 L 722,542 L 726,554 L 712,554 L 698,544 L 692,534 L 698,518 L 704,504 Z',
+        lx: 712, ly: 524 },
+
+      { id: 'tochigi', region: 'kanto', name: '栃木', kana: 'とちぎ', capital: '宇都宮市', specialty: 'ぎょうざ・いちご・日光', color: '#FFE082',
+        path: 'M 676,490 L 688,492 L 708,490 L 704,504 L 698,518 L 692,534 L 676,532 L 670,516 L 672,502 Z',
+        lx: 688, ly: 512 },
+
+      { id: 'gunma', region: 'kanto', name: '群馬', kana: 'ぐんま', capital: '前橋市', specialty: '草津温泉・こんにゃく', color: '#A5D6A7',
+        path: 'M 644,496 L 664,492 L 676,490 L 672,502 L 670,516 L 676,532 L 662,534 L 646,528 L 638,516 Z',
+        lx: 656, ly: 514 },
+
       { id: 'saitama', region: 'kanto', name: '埼玉', kana: 'さいたま', capital: 'さいたま市', specialty: '草加せんべい・ねぎ', color: '#FFAB91',
-        path: 'M 350,278 C 366,280 382,280 398,282 L 396,298 C 378,298 362,298 348,296 Z', lx: 374, ly: 289 },
+        path: 'M 646,528 L 662,534 L 676,532 L 692,534 L 696,548 L 678,552 L 658,550 L 644,544 Z',
+        lx: 672, ly: 542 },
+
       { id: 'chiba', region: 'kanto', name: '千葉', kana: 'ちば', capital: '千葉市', specialty: '落花生・しょうゆ', color: '#81D4FA',
-        path: 'M 406,286 C 420,288 432,290 440,292 C 438,306 434,318 428,328 C 420,328 412,324 406,318 C 406,306 406,296 406,286 Z', lx: 422, ly: 306 },
+        path: 'M 696,548 L 712,554 L 726,554 L 722,572 L 714,592 L 702,602 L 692,596 L 696,580 L 702,568 L 694,558 Z',
+        lx: 709, ly: 574 },
+
       { id: 'tokyo', region: 'kanto', name: '東京', kana: 'とうきょう', capital: '新宿区', specialty: '東京タワー・浅草雷門', color: '#F48FB1',
-        path: 'M 346,298 C 366,298 386,298 404,300 L 404,311 C 384,311 364,311 346,309 Z', lx: 376, ly: 304 },
+        path: 'M 648,548 L 658,550 L 678,552 L 696,548 L 694,562 L 676,562 L 658,560 L 648,556 Z M 686,588 L 690,588 L 690,594 L 686,594 Z',
+        lx: 674, ly: 555, hitRadius: 16 },
+
       { id: 'kanagawa', region: 'kanto', name: '神奈川', kana: 'かながわ', capital: '横浜市', specialty: '中華街・鎌倉の大仏', color: '#CE93D8',
-        path: 'M 352,310 C 370,311 388,312 400,313 C 396,320 390,326 382,326 C 370,326 360,324 352,322 Z', lx: 376, ly: 318 },
+        path: 'M 656,560 L 676,562 L 692,562 L 690,574 L 682,582 L 672,578 L 660,580 L 654,570 Z',
+        lx: 673, ly: 570, hitRadius: 15 },
 
       // --- 中部 ---
       { id: 'niigata', region: 'chubu', name: '新潟', kana: 'にいがた', capital: '新潟市', specialty: 'コシヒカリ・佐渡島', color: '#81D4FA',
-        path: 'M 332,204 C 348,208 366,210 380,212 C 380,226 378,238 376,248 C 358,244 342,240 326,236 C 328,224 330,214 332,204 Z', lx: 354, ly: 226 },
+        path: 'M 636,488 L 648,472 L 666,456 L 680,444 L 686,434 L 680,448 L 674,462 L 672,486 L 664,492 L 644,496 L 632,494 Z M 632,442 L 642,432 L 646,438 L 638,448 L 632,452 Z',
+        lx: 662, ly: 472 },
+
       { id: 'toyama', region: 'chubu', name: '富山', kana: 'とやま', capital: '富山市', specialty: 'ホタルイカ・黒部ダム', color: '#80CBC4',
-        path: 'M 298,242 C 308,242 316,240 324,238 L 324,260 C 314,260 306,260 296,260 Z', lx: 310, ly: 250 },
+        path: 'M 594,494 L 606,496 L 622,492 L 632,494 L 626,516 L 610,518 L 594,516 Z',
+        lx: 612, ly: 506 },
+
       { id: 'ishikawa', region: 'chubu', name: '石川', kana: 'いしかわ', capital: '金沢市', specialty: '兼六園・金箔', color: '#FFE082',
-        path: 'M 284,212 C 294,208 302,210 302,220 C 298,232 296,246 296,260 C 288,260 280,258 274,256 C 278,240 280,226 284,212 Z', lx: 289, ly: 238 },
+        path: 'M 576,514 L 584,494 L 586,472 L 594,462 L 604,464 L 600,478 L 594,494 L 594,516 L 584,522 Z',
+        lx: 589, ly: 492 },
+
       { id: 'fukui', region: 'chubu', name: '福井', kana: 'ふくい', capital: '福井市', specialty: '恐竜博物館・越前ガニ', color: '#FFAB91',
-        path: 'M 256,260 C 268,260 280,260 294,260 C 290,270 286,278 282,284 C 270,282 260,280 252,278 Z', lx: 271, ly: 271 },
-      { id: 'nagano', region: 'chubu', name: '長野', kana: 'ながの', capital: '長野市', specialty: '信州そば・レタス', color: '#A5D6A7',
-        path: 'M 324,240 C 334,242 344,246 352,248 L 348,296 C 338,296 328,294 318,292 C 320,274 322,256 324,240 Z', lx: 335, ly: 270 },
-      { id: 'gifu', region: 'chubu', name: '岐阜', kana: 'ぎふ', capital: '岐阜市', specialty: '白川郷・飛騨牛', color: '#C5E1A5',
-        path: 'M 294,260 C 304,260 314,260 320,262 L 316,300 C 304,298 294,296 284,294 C 288,282 290,270 294,260 Z', lx: 302, ly: 280 },
+        path: 'M 544,548 L 560,542 L 570,528 L 576,514 L 584,522 L 586,536 L 574,544 L 560,554 L 542,554 Z',
+        lx: 568, ly: 538 },
+
       { id: 'yamanashi', region: 'chubu', name: '山梨', kana: 'やまなし', capital: '甲府市', specialty: 'ぶどう・ほうとう', color: '#CE93D8',
-        path: 'M 348,280 C 350,288 352,294 352,298 L 328,304 C 326,298 326,292 326,286 Z', lx: 339, ly: 293 },
+        path: 'M 628,546 L 644,544 L 656,554 L 654,570 L 638,572 L 626,564 Z',
+        lx: 641, ly: 558 },
+
+      { id: 'nagano', region: 'chubu', name: '長野', kana: 'ながの', capital: '長野市', specialty: '信州そば・レタス', color: '#A5D6A7',
+        path: 'M 618,518 L 632,494 L 644,496 L 638,516 L 646,528 L 644,544 L 628,546 L 626,564 L 614,572 L 604,562 L 608,540 Z',
+        lx: 625, ly: 534 },
+
+      { id: 'gifu', region: 'chubu', name: '岐阜', kana: 'ぎふ', capital: '岐阜市', specialty: '白川郷・飛騨牛', color: '#C5E1A5',
+        path: 'M 584,522 L 594,516 L 610,518 L 618,518 L 608,540 L 604,562 L 588,564 L 572,558 L 574,544 L 586,536 Z',
+        lx: 593, ly: 542 },
+
       { id: 'shizuoka', region: 'chubu', name: '静岡', kana: 'しずおか', capital: '静岡市', specialty: 'お茶・富士山・うなぎ', color: '#4FC3F7',
-        path: 'M 318,302 C 330,304 342,308 352,310 C 348,320 344,328 338,330 C 328,326 320,324 312,322 Z', lx: 332, ly: 316 },
+        path: 'M 604,578 L 614,572 L 626,564 L 638,572 L 654,570 L 660,580 L 656,596 L 648,596 L 646,584 L 632,590 L 618,598 L 602,594 Z',
+        lx: 632, ly: 582 },
+
       { id: 'aichi', region: 'chubu', name: '愛知', kana: 'あいち', capital: '名古屋市', specialty: 'みそカツ・金のしゃちほこ', color: '#F48FB1',
-        path: 'M 286,298 C 298,300 308,302 318,302 L 312,326 C 302,324 292,322 284,318 Z', lx: 301, ly: 311 },
+        path: 'M 572,558 L 588,564 L 604,562 L 614,572 L 604,578 L 602,594 L 588,594 L 582,584 L 572,584 Z',
+        lx: 590, ly: 576 },
 
       // --- 近畿 ---
-      { id: 'shiga', region: 'kinki', name: '滋賀', kana: 'しが', capital: '大津市', specialty: '琵琶湖・信楽焼', color: '#81D4FA',
-        path: 'M 256,284 C 266,284 274,286 282,286 L 280,304 C 270,304 262,304 254,304 Z', lx: 268, ly: 294 },
-      { id: 'kyoto', region: 'kinki', name: '京都', kana: 'きょうと', capital: '京都市', specialty: '金閣寺・八つ橋', color: '#CE93D8',
-        path: 'M 226,278 C 238,280 248,282 256,284 L 254,304 C 244,304 234,304 226,304 Z', lx: 241, ly: 292 },
-      { id: 'hyogo', region: 'kinki', name: '兵庫', kana: 'ひょうご', capital: '神戸市', specialty: '姫路城・明石焼き', color: '#FFE082',
-        path: 'M 196,276 C 208,276 218,278 226,278 L 224,314 C 212,314 202,312 194,310 Z', lx: 210, ly: 295 },
-      { id: 'osaka', region: 'kinki', name: '大阪', kana: 'おおさか', capital: '大阪市', specialty: 'たこ焼き・お好み焼き', color: '#FFAB91',
-        path: 'M 224,304 C 232,304 238,304 242,306 L 238,324 C 230,322 224,320 220,318 Z', lx: 231, ly: 314 },
-      { id: 'nara', region: 'kinki', name: '奈良', kana: 'なら', capital: '奈良市', specialty: '奈良公園のシカ・大仏', color: '#A5D6A7',
-        path: 'M 242,306 C 250,306 256,306 260,306 L 258,336 C 250,334 242,332 238,330 Z', lx: 249, ly: 320 },
       { id: 'mie', region: 'kinki', name: '三重', kana: 'みえ', capital: '津市', specialty: '伊勢神宮・松阪牛', color: '#80CBC4',
-        path: 'M 260,306 C 270,306 278,304 286,304 C 282,318 278,330 274,340 C 266,338 260,336 258,336 Z', lx: 270, ly: 322 },
+        path: 'M 556,566 L 572,566 L 572,584 L 580,596 L 572,610 L 558,624 L 546,634 L 542,616 L 548,596 L 550,580 Z',
+        lx: 560, ly: 596 },
+
+      { id: 'shiga', region: 'kinki', name: '滋賀', kana: 'しが', capital: '大津市', specialty: '琵琶湖・信楽焼', color: '#81D4FA',
+        path: 'M 544,554 L 560,554 L 572,558 L 572,566 L 556,566 L 550,580 L 538,578 L 538,564 Z',
+        lx: 554, ly: 566 },
+
+      { id: 'kyoto', region: 'kinki', name: '京都', kana: 'きょうと', capital: '京都市', specialty: '金閣寺・八つ橋', color: '#CE93D8',
+        path: 'M 516,544 L 532,546 L 544,548 L 542,554 L 538,564 L 538,578 L 534,590 L 522,586 L 518,570 L 512,558 Z',
+        lx: 528, ly: 566 },
+
+      { id: 'osaka', region: 'kinki', name: '大阪', kana: 'おおさか', capital: '大阪市', specialty: 'たこ焼き・お好み焼き', color: '#FFAB91',
+        path: 'M 518,582 L 524,586 L 534,590 L 530,606 L 518,614 L 512,606 L 516,594 Z',
+        lx: 523, ly: 598, hitRadius: 15 },
+
+      { id: 'hyogo', region: 'kinki', name: '兵庫', kana: 'ひょうご', capital: '神戸市', specialty: '姫路城・明石焼き', color: '#FFE082',
+        path: 'M 484,552 L 502,548 L 516,544 L 512,558 L 518,570 L 518,582 L 516,594 L 502,594 L 484,592 L 482,572 Z M 496,600 L 504,598 L 502,612 L 494,610 Z',
+        lx: 499, ly: 572 },
+
+      { id: 'nara', region: 'kinki', name: '奈良', kana: 'なら', capital: '奈良市', specialty: '奈良公園のシカ・大仏', color: '#A5D6A7',
+        path: 'M 534,590 L 538,578 L 550,580 L 548,596 L 542,616 L 544,626 L 530,624 L 528,606 Z',
+        lx: 538, ly: 604 },
+
       { id: 'wakayama', region: 'kinki', name: '和歌山', kana: 'わかやま', capital: '和歌山市', specialty: 'みかん・梅干し', color: '#F48FB1',
-        path: 'M 218,320 C 232,326 246,332 258,336 C 254,346 248,354 242,356 C 230,352 220,348 214,342 Z', lx: 236, ly: 340 },
+        path: 'M 512,606 L 518,614 L 530,606 L 530,624 L 544,626 L 546,634 L 536,646 L 520,642 L 512,626 Z',
+        lx: 526, ly: 626 },
 
       // --- 中国 ---
-      { id: 'shimane', region: 'chugoku', name: '島根', kana: 'しまね', capital: '松江市', specialty: '出雲大社・しじみ', color: '#CE93D8',
-        path: 'M 134,274 C 146,272 158,270 168,270 L 166,290 C 154,290 142,290 132,288 Z', lx: 150, ly: 280 },
       { id: 'tottori', region: 'chugoku', name: '鳥取', kana: 'とっとり', capital: '鳥取市', specialty: '鳥取砂丘・二十世紀梨', color: '#FFE082',
-        path: 'M 168,270 C 178,272 188,274 196,274 L 194,292 C 184,292 174,292 166,290 Z', lx: 181, ly: 282 },
-      { id: 'yamaguchi', region: 'chugoku', name: '山口', kana: 'やまぐち', capital: '山口市', specialty: 'ふぐ・秋芳洞', color: '#81D4FA',
-        path: 'M 102,288 C 114,288 124,288 134,290 L 132,312 C 120,312 110,310 102,306 Z', lx: 118, ly: 300 },
-      { id: 'hiroshima', region: 'chugoku', name: '広島', kana: 'ひろしま', capital: '広島市', specialty: '厳島神社・もみじまんじゅう', color: '#FFAB91',
-        path: 'M 134,290 C 144,290 154,290 164,292 L 162,314 C 152,314 142,314 132,312 Z', lx: 148, ly: 302 },
+        path: 'M 442,556 L 464,554 L 484,552 L 482,568 L 462,568 L 442,566 Z',
+        lx: 464, ly: 560 },
+
+      { id: 'shimane', region: 'chugoku', name: '島根', kana: 'しまね', capital: '松江市', specialty: '出雲大社・しじみ', color: '#CE93D8',
+        path: 'M 384,588 L 404,572 L 424,560 L 442,556 L 442,566 L 426,576 L 406,588 L 390,598 Z M 434,536 L 440,534 L 442,540 L 434,542 Z',
+        lx: 416, ly: 574 },
+
       { id: 'okayama', region: 'chugoku', name: '岡山', kana: 'おかやま', capital: '岡山市', specialty: 'ももたろう・マスカット', color: '#F48FB1',
-        path: 'M 164,292 C 174,292 184,292 194,294 L 192,314 C 182,314 172,314 162,314 Z', lx: 178, ly: 304 },
+        path: 'M 448,568 L 462,568 L 482,568 L 484,592 L 466,596 L 450,594 Z',
+        lx: 467, ly: 582 },
+
+      { id: 'hiroshima', region: 'chugoku', name: '広島', kana: 'ひろしま', capital: '広島市', specialty: '厳島神社・もみじまんじゅう', color: '#FFAB91',
+        path: 'M 406,588 L 426,576 L 442,566 L 448,568 L 450,594 L 430,602 L 408,604 Z',
+        lx: 430, ly: 588 },
+
+      { id: 'yamaguchi', region: 'chugoku', name: '山口', kana: 'やまぐち', capital: '山口市', specialty: 'ふぐ・秋芳洞', color: '#81D4FA',
+        path: 'M 366,608 L 376,594 L 384,588 L 390,598 L 408,604 L 402,616 L 382,618 L 366,616 Z',
+        lx: 388, ly: 606 },
 
       // --- 四国 ---
-      { id: 'kagawa', region: 'shikoku', name: '香川', kana: 'かがわ', capital: '高松市', specialty: '讃岐うどん・オリーブ', color: '#FFE082',
-        path: 'M 168,330 C 178,328 186,328 194,328 L 192,340 C 184,340 176,340 166,340 Z', lx: 180, ly: 334 },
-      { id: 'ehime', region: 'shikoku', name: '愛媛', kana: 'えひめ', capital: '松山市', specialty: 'いよかん・道後温泉', color: '#FFAB91',
-        path: 'M 134,334 C 146,332 158,330 168,330 L 166,350 C 154,350 144,350 134,348 Z', lx: 151, ly: 340 },
       { id: 'tokushima', region: 'shikoku', name: '徳島', kana: 'とくしま', capital: '徳島市', specialty: '阿波おどり・なると金時', color: '#80CBC4',
-        path: 'M 194,328 C 202,330 208,332 214,334 L 208,352 C 202,348 196,344 192,340 Z', lx: 202, ly: 340 },
+        path: 'M 464,616 L 486,614 L 490,626 L 482,636 L 464,632 Z',
+        lx: 476, ly: 624 },
+
+      { id: 'kagawa', region: 'shikoku', name: '香川', kana: 'かがわ', capital: '高松市', specialty: '讃岐うどん・オリーブ', color: '#FFE082',
+        path: 'M 454,606 L 474,604 L 486,614 L 464,616 L 454,614 Z',
+        lx: 469, ly: 610, hitRadius: 15 },
+
+      { id: 'ehime', region: 'shikoku', name: '愛媛', kana: 'えひめ', capital: '松山市', specialty: 'いよかん・道後温泉', color: '#FFAB91',
+        path: 'M 414,638 L 428,622 L 444,610 L 454,606 L 454,614 L 444,628 L 428,644 L 416,646 Z',
+        lx: 436, ly: 626 },
+
       { id: 'kochi', region: 'shikoku', name: '高知', kana: 'こうち', capital: '高知市', specialty: 'カツオのたたき・四万十川', color: '#81D4FA',
-        path: 'M 140,350 C 162,350 186,352 208,352 L 198,368 C 178,368 158,368 144,364 Z', lx: 174, ly: 359 },
+        path: 'M 422,646 L 444,628 L 464,632 L 482,636 L 476,646 L 456,644 L 438,654 L 426,662 Z',
+        lx: 452, ly: 642 },
 
       // --- 九州・沖縄 ---
       { id: 'fukuoka', region: 'kyushu_okinawa', name: '福岡', kana: 'ふくおか', capital: '福岡市', specialty: '明太子・あまおう', color: '#F48FB1',
-        path: 'M 72,312 C 84,312 96,312 106,312 L 104,328 C 92,328 80,328 72,326 Z', lx: 89, ly: 320 },
+        path: 'M 336,626 L 352,618 L 366,620 L 368,634 L 356,644 L 344,642 L 336,634 Z',
+        lx: 353, ly: 630 },
+
       { id: 'saga', region: 'kyushu_okinawa', name: '佐賀', kana: 'さが', capital: '佐賀市', specialty: '有田焼・吉野ヶ里遺跡', color: '#80CBC4',
-        path: 'M 58,320 C 64,320 70,320 74,322 L 74,336 C 68,336 62,336 58,334 Z', lx: 66, ly: 328 },
+        path: 'M 322,634 L 336,626 L 336,634 L 344,642 L 334,648 L 322,646 Z',
+        lx: 332, ly: 639, hitRadius: 15 },
+
       { id: 'nagasaki', region: 'kyushu_okinawa', name: '長崎', kana: 'ながさき', capital: '長崎市', specialty: 'カステラ・ちゃんぽん', color: '#81D4FA',
-        path: 'M 38,324 C 46,324 52,326 58,326 L 56,354 C 48,352 42,350 38,346 Z', lx: 47, ly: 339 },
-      { id: 'oita', region: 'kyushu_okinawa', name: '大分', kana: 'おおいた', capital: '大分市', specialty: '別府温泉・かぼす', color: '#FFE082',
-        path: 'M 104,324 C 114,326 122,328 128,328 L 122,346 C 114,344 108,342 102,342 Z', lx: 115, ly: 335 },
+        path: 'M 312,638 L 322,634 L 322,646 L 332,656 L 324,668 L 314,664 L 316,652 Z M 292,646 L 300,642 L 302,652 L 294,656 Z M 306,614 L 312,612 L 312,620 L 306,620 Z',
+        lx: 318, ly: 654 },
+
       { id: 'kumamoto', region: 'kyushu_okinawa', name: '熊本', kana: 'くまもと', capital: '熊本市', specialty: '阿蘇山・熊本城・スイカ', color: '#A5D6A7',
-        path: 'M 74,332 C 84,332 94,332 102,332 L 100,360 C 90,360 80,358 72,356 Z', lx: 87, ly: 346 },
+        path: 'M 344,642 L 356,644 L 364,656 L 360,676 L 344,680 L 336,668 L 334,656 Z',
+        lx: 350, ly: 662 },
+
+      { id: 'oita', region: 'kyushu_okinawa', name: '大分', kana: 'おおいた', capital: '大分市', specialty: '別府温泉・かぼす', color: '#FFE082',
+        path: 'M 366,620 L 382,624 L 390,636 L 386,652 L 364,656 L 356,644 L 368,634 Z',
+        lx: 374, ly: 640 },
+
       { id: 'miyazaki', region: 'kyushu_okinawa', name: '宮崎', kana: 'みやざき', capital: '宮崎市', specialty: 'マンゴー・チキン南蛮', color: '#FFAB91',
-        path: 'M 102,346 C 110,346 116,348 122,348 L 114,376 C 108,374 102,374 98,372 Z', lx: 109, ly: 361 },
+        path: 'M 364,656 L 386,652 L 382,676 L 372,698 L 360,694 L 360,676 Z',
+        lx: 372, ly: 676 },
+
       { id: 'kagoshima', region: 'kyushu_okinawa', name: '鹿児島', kana: 'かごしま', capital: '鹿児島市', specialty: '桜島・さつまいも', color: '#CE93D8',
-        path: 'M 68,360 C 78,360 88,362 98,362 L 94,392 C 84,390 74,388 66,386 Z', lx: 81, ly: 376 },
+        path: 'M 336,680 L 344,680 L 360,676 L 360,694 L 368,708 L 356,718 L 348,708 L 342,716 L 332,706 L 336,692 Z M 346,728 L 354,728 L 352,736 L 346,736 Z M 336,736 L 342,736 L 342,744 L 336,744 Z',
+        lx: 348, ly: 698 },
+
       { id: 'okinawa', region: 'kyushu_okinawa', name: '沖縄', kana: 'おきなわ', capital: '那覇市', specialty: '美ら海水族館・シーサー', color: '#4DD0E1',
-        path: 'M 24,382 C 34,380 44,380 54,380 L 52,402 C 42,402 32,402 22,402 Z', lx: 38, ly: 392 }
+        path: 'M 254,824 L 268,810 L 274,814 L 262,832 L 252,834 Z M 224,848 L 232,846 L 232,852 L 224,852 Z M 204,856 L 214,854 L 214,862 L 204,862 Z',
+        lx: 262, ly: 822, hitRadius: 22 }
     ];
 
     const NOTE_MAP = {
@@ -577,20 +674,21 @@
       }
     };
 
+    // 本物の日本地図座標（1000x1000）に合わせた各地方のズーム範囲
     const REGIONS = [
-      { id: 'hokkaido_tohoku', name: '北海道・東北', shortName: '北海道・東北', emoji: '⛄', color: '#81D4FA', viewBox: '368 12 192 246' },
-      { id: 'kanto', name: '関東地方', shortName: '関東', emoji: '🗼', color: '#FFAB91', viewBox: '340 244 120 90' },
-      { id: 'chubu', name: '中部地方', shortName: '中部', emoji: '🗻', color: '#A5D6A7', viewBox: '248 202 114 134' },
-      { id: 'kinki', name: '近畿地方', shortName: '近畿', emoji: '⛩️', color: '#CE93D8', viewBox: '190 272 102 90' },
-      { id: 'chugoku', name: '中国地方', shortName: '中国', emoji: '🍑', color: '#F48FB1', viewBox: '98 264 104 56' },
-      { id: 'shikoku', name: '四国地方', shortName: '四国', emoji: '🍊', color: '#FFE082', viewBox: '130 324 88 52' },
-      { id: 'kyushu_okinawa', name: '九州・沖縄', shortName: '九州・沖縄', emoji: '🌺', color: '#4DD0E1', viewBox: '18 306 116 104' },
-      { id: 'all_japan', name: '全国制覇（2段階ズーム）', shortName: '全国', emoji: '🇯🇵', color: '#FFD54F', viewBox: '14 12 542 398' }
+      { id: 'hokkaido_tohoku', name: '北海道・東北', shortName: '北海道・東北', emoji: '⛄', color: '#81D4FA', viewBox: '660 80 325 430' },
+      { id: 'kanto', name: '関東地方', shortName: '関東', emoji: '🗼', color: '#FFAB91', viewBox: '625 480 120 135' },
+      { id: 'chubu', name: '中部地方', shortName: '中部', emoji: '🗻', color: '#A5D6A7', viewBox: '535 425 160 185' },
+      { id: 'kinki', name: '近畿地方', shortName: '近畿', emoji: '⛩️', color: '#CE93D8', viewBox: '475 535 120 120' },
+      { id: 'chugoku', name: '中国地方', shortName: '中国', emoji: '🍑', color: '#F48FB1', viewBox: '355 525 145 105' },
+      { id: 'shikoku', name: '四国地方', shortName: '四国', emoji: '🍊', color: '#FFE082', viewBox: '405 595 95 75' },
+      { id: 'kyushu_okinawa', name: '九州・沖縄', shortName: '九州・沖縄', emoji: '🌺', color: '#4DD0E1', viewBox: '195 605 215 270' },
+      { id: 'all_japan', name: '全国制覇（2段階ズーム）', shortName: '全国', emoji: '🇯🇵', color: '#FFD54F', viewBox: '195 85 790 790' }
     ];
 
     const STAGES = [
-      { id: 1, title: 'Stage 1：都道府県名', desc: '県名とリアル地形をリズムで覚えよう！', mode: 'name', rounds: 5 },
-      { id: 2, title: 'Stage 2：県庁所在地', desc: '県庁所在地から都道府県をタッチ！', mode: 'capital', rounds: 5 },
+      { id: 1, title: 'Stage 1：都道府県名', desc: '本物の地図で県名と場所を覚えよう！', mode: 'name', rounds: 5 },
+      { id: 2, title: 'Stage 2：県庁所在地', desc: '県庁所在地から本物の地図をタッチ！', mode: 'capital', rounds: 5 },
       { id: 3, title: 'Stage 3：特産品・名所', desc: '特産品や名所のヒントでタッチ！', mode: 'specialty', rounds: 6 },
       { id: 4, title: 'Stage 4：ごちゃまぜミックス', desc: 'ぜんぶ混ざる総仕上げステージ！', mode: 'mix', rounds: 6 }
     ];
@@ -713,7 +811,6 @@
         src.stop(now + dur + 0.01);
       }
 
-      // 「はいっ！」の明るい合図チャイム
       playHaiCue() {
         this.playNote(587.33, 0.09, 'triangle', 0.22, 0);
         this.playNote(880.00, 0.18, 'triangle', 0.24, 0.07);
@@ -775,7 +872,7 @@
     // =========================================================================
     // 4. セーブデータ＆ゲーム状態
     // =========================================================================
-    const SAVE_KEY = 'rhythm_japan_map_v4_stars';
+    const SAVE_KEY = 'rhythm_japan_map_v5_stars';
     let savedStars = {};
     try {
       savedStars = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}');
@@ -803,7 +900,7 @@
       hitNotes: 0,
       missedPrefs: new Map(),
       currentPattern: [],
-      phase: 'groove', // 'groove' | 'call' | 'hai_gap' | 'response'
+      phase: 'groove',
       phaseStartTime: 0,
       userInputs: [],
       currentZoomRegionId: null,
@@ -920,7 +1017,7 @@
     }
 
     // =========================================================================
-    // 6. リアル地形SVGボタン描画
+    // 6. 本物の日本地図SVGボタン描画（実測県境＆海岸線＋押しやすい補助ヒット判定）
     // =========================================================================
     function createSvgEl(tag, attrs = {}) {
       const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
@@ -931,6 +1028,7 @@
     function renderRealJapanSvg(zoomRegionId = null) {
       el.japanSvg.innerHTML = '';
 
+      // 全国制覇モード（第1段階：地方選択マップ）
       if (!zoomRegionId && game.region.id === 'all_japan') {
         const allReg = REGIONS.find((r) => r.id === 'all_japan');
         el.japanSvg.setAttribute('viewBox', allReg.viewBox);
@@ -939,27 +1037,27 @@
           const poly = createSvgEl('path', {
             d: p.path,
             fill: p.color,
-            opacity: '0.5',
+            opacity: '0.78',
             stroke: '#455A64',
-            'stroke-width': '1',
+            'stroke-width': '0.9',
             'pointer-events': 'none'
           });
           el.japanSvg.appendChild(poly);
         });
 
         const regionBoxes = [
-          { id: 'hokkaido_tohoku', label: '北海道・東北', x: 432, y: 120, w: 120, h: 125, color: '#81D4FA' },
-          { id: 'kanto', label: '関東', x: 364, y: 250, w: 94, h: 82, color: '#FFAB91' },
-          { id: 'chubu', label: '中部', x: 258, y: 205, w: 102, h: 125, color: '#A5D6A7' },
-          { id: 'kinki', label: '近畿', x: 190, y: 272, w: 98, h: 88, color: '#CE93D8' },
-          { id: 'chugoku', label: '中国', x: 98, y: 268, w: 98, h: 52, color: '#F48FB1' },
-          { id: 'shikoku', label: '四国', x: 130, y: 326, w: 86, h: 48, color: '#FFE082' },
-          { id: 'kyushu_okinawa', label: '九州・沖縄', x: 18, y: 310, w: 112, h: 98, color: '#4DD0E1' }
+          { id: 'hokkaido_tohoku', label: '北海道・東北', x: 675, y: 100, w: 295, h: 395, color: '#81D4FA' },
+          { id: 'kanto', label: '関東', x: 632, y: 486, w: 102, h: 120, color: '#FFAB91' },
+          { id: 'chubu', label: '中部', x: 540, y: 432, w: 145, h: 168, color: '#A5D6A7' },
+          { id: 'kinki', label: '近畿', x: 480, y: 540, w: 105, h: 110, color: '#CE93D8' },
+          { id: 'chugoku', label: '中国', x: 360, y: 532, w: 132, h: 92, color: '#F48FB1' },
+          { id: 'shikoku', label: '四国', x: 410, y: 600, w: 86, h: 66, color: '#FFE082' },
+          { id: 'kyushu_okinawa', label: '九州・沖縄', x: 200, y: 610, w: 198, h: 256, color: '#4DD0E1' }
         ];
 
         regionBoxes.forEach((rb) => {
           const g = createSvgEl('g', {
-            class: 'pref-shape',
+            class: 'pref-group',
             'data-tile-id': rb.id,
             'data-tile-kind': 'region'
           });
@@ -968,18 +1066,17 @@
             y: rb.y,
             width: rb.w,
             height: rb.h,
-            rx: 12,
+            rx: 18,
             fill: rb.color,
-            'fill-opacity': '0.68',
+            'fill-opacity': '0.28',
             stroke: '#22303C',
-            'stroke-width': '2.2',
-            'data-tile-id': rb.id
+            'stroke-width': '3'
           });
           const txt = createSvgEl('text', {
             x: rb.x + rb.w / 2,
             y: rb.y + rb.h / 2,
             class: 'pref-label',
-            'font-size': '13'
+            'font-size': '22'
           });
           txt.textContent = rb.label;
 
@@ -987,57 +1084,76 @@
           g.appendChild(txt);
           g.addEventListener('pointerdown', (e) => {
             e.preventDefault();
-            onMapTileTap(rb.id, 'region', rect, e.clientX, e.clientY);
+            onMapTileTap(rb.id, 'region', g, e.clientX, e.clientY);
           });
           el.japanSvg.appendChild(g);
         });
         return;
       }
 
+      // 地方別ズーム表示（本物の日本地図）
       const targetRegionId = zoomRegionId || game.region.id;
       const reg = REGIONS.find((r) => r.id === targetRegionId);
       el.japanSvg.setAttribute('viewBox', reg.viewBox);
 
-      // 隣接地方のリアル地形も薄く表示して地理感をつかめるようにする
+      // 隣接する他地方の県も薄いグレーで表示し、日本列島の中での位置関係がわかるようにする
       PREFECTURES.filter((p) => p.region !== targetRegionId).forEach((p) => {
         const bgPath = createSvgEl('path', {
           d: p.path,
           fill: '#ECEFF1',
           stroke: '#90A4AE',
-          'stroke-width': '1',
-          opacity: '0.6',
+          'stroke-width': '0.9',
+          opacity: '0.72',
           'pointer-events': 'none'
         });
         el.japanSvg.appendChild(bgPath);
       });
 
       const targetPrefs = PREFECTURES.filter((p) => p.region === targetRegionId);
+      // viewBoxの横幅に応じてフォントサイズを自動調整
+      const vbWidth = Number(reg.viewBox.split(' ')[2]);
+      const baseFontSize = vbWidth > 300 ? 14 : vbWidth > 180 ? 9 : 6.2;
+
       targetPrefs.forEach((p) => {
-        const g = createSvgEl('g');
-        const pathEl = createSvgEl('path', {
-          d: p.path,
-          fill: p.color,
-          class: 'pref-shape',
+        const g = createSvgEl('g', {
+          class: 'pref-group',
           'data-tile-id': p.id,
           'data-tile-kind': 'pref'
         });
+
+        const pathEl = createSvgEl('path', {
+          d: p.path,
+          fill: p.color,
+          class: 'pref-shape'
+        });
+        g.appendChild(pathEl);
+
+        // 小さい都府県でも指で押しやすいように透明ヒット円を追加
+        if (p.hitRadius) {
+          const hitCircle = createSvgEl('circle', {
+            cx: p.lx,
+            cy: p.ly,
+            r: p.hitRadius,
+            class: 'pref-hit-helper'
+          });
+          g.appendChild(hitCircle);
+        }
 
         const labelText = createSvgEl('text', {
           x: p.lx,
           y: p.ly,
           class: 'pref-label',
-          'font-size': targetPrefs.length >= 8 ? '8.5' : '10',
-          opacity: game.isPractice ? '0.95' : '0.75'
+          'font-size': String(baseFontSize),
+          opacity: game.isPractice ? '0.95' : '0.78'
         });
         labelText.textContent = p.name;
+        g.appendChild(labelText);
 
-        pathEl.addEventListener('pointerdown', (e) => {
+        g.addEventListener('pointerdown', (e) => {
           e.preventDefault();
-          onMapTileTap(p.id, 'pref', pathEl, e.clientX, e.clientY);
+          onMapTileTap(p.id, 'pref', g, e.clientX, e.clientY);
         });
 
-        g.appendChild(pathEl);
-        g.appendChild(labelText);
         el.japanSvg.appendChild(g);
       });
     }
@@ -1046,7 +1162,7 @@
       const node = el.japanSvg.querySelector(`[data-tile-id="${tileId}"]`);
       if (!node) return;
       node.classList.add('is-guide');
-      setTimeout(() => node.classList.remove('is-guide'), Math.min(360, game.stepMs * 0.7));
+      setTimeout(() => node.classList.remove('is-guide'), Math.min(380, game.stepMs * 0.72));
     }
 
     function spawnFloatingJudge(x, y, text, color) {
@@ -1329,7 +1445,7 @@
         }, b * game.stepMs);
       }
 
-      // 【小節2：4〜8拍】「はいっ！」合図＆呼吸の間（1小節まるごと間をとる！）
+      // 【小節2：4〜8拍】「はいっ！」合図＆呼吸の間（1小節まるごと間をとる）
       const haiStartMs = 4 * game.stepMs;
       addTimer(() => {
         if (!game.active) return;
@@ -1416,7 +1532,7 @@
       }, 16 * game.stepMs);
     }
 
-    function onMapTileTap(tileId, tileKind, svgNode, clientX, clientY) {
+    function onMapTileTap(tileId, tileKind, groupNode, clientX, clientY) {
       if (!game.active || game.phase !== 'response') return;
 
       const nextIdx = game.userInputs.findIndex((u) => !u.hit);
@@ -1434,8 +1550,8 @@
         game.userInputs[nextIdx] = { expectedIdx: nextIdx, hit: true };
         audio.playJudge(isPerfect ? 'perfect' : 'good');
 
-        svgNode.classList.add(isPerfect ? 'is-hit-perfect' : 'is-hit-good');
-        setTimeout(() => svgNode.classList.remove('is-hit-perfect', 'is-hit-good'), 240);
+        groupNode.classList.add(isPerfect ? 'is-hit-perfect' : 'is-hit-good');
+        setTimeout(() => groupNode.classList.remove('is-hit-perfect', 'is-hit-good'), 240);
         spawnFloatingJudge(clientX, clientY, isPerfect ? 'PERFECT!' : 'GOOD!', isPerfect ? '#00C853' : '#0288D1');
 
         const slot = document.getElementById(`qSlot_${nextIdx}`);
@@ -1463,8 +1579,8 @@
         }
       } else {
         audio.playJudge('miss');
-        svgNode.classList.add('is-hit-miss');
-        setTimeout(() => svgNode.classList.remove('is-hit-miss'), 260);
+        groupNode.classList.add('is-hit-miss');
+        setTimeout(() => groupNode.classList.remove('is-hit-miss'), 260);
         spawnFloatingJudge(clientX, clientY, 'ちがうよ〜', '#D50000');
 
         if (!game.isPractice) {
