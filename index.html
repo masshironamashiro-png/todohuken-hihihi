@@ -17,15 +17,15 @@
 
     body {
       font-family: 'Zen Maru Gothic', -apple-system, BlinkMacSystemFont, sans-serif;
-      background: linear-gradient(180deg, #FFF8E7 0%, #E8F6FF 100%);
-      color: #263238;
+      background: linear-gradient(180deg, #FFF9EC 0%, #E3F4FD 100%);
+      color: #22303C;
       margin: 0;
       min-height: 100vh;
       overflow-x: hidden;
     }
 
     .app-container {
-      max-width: 540px;
+      max-width: 560px;
       margin: 0 auto;
       min-height: 100vh;
       display: flex;
@@ -34,269 +34,257 @@
 
     .pop-card {
       background: #FFFFFF;
-      border: 3px solid #263238;
+      border: 3px solid #22303C;
       border-radius: 22px;
-      box-shadow: 0 5px 0 #263238;
+      box-shadow: 0 5px 0 #22303C;
     }
 
     .pop-btn {
-      border: 3px solid #263238;
-      box-shadow: 0 4px 0 #263238;
+      border: 3px solid #22303C;
+      box-shadow: 0 4px 0 #22303C;
       transition: transform 0.08s ease, box-shadow 0.08s ease;
     }
 
     .pop-btn:active {
       transform: translateY(3px);
-      box-shadow: 0 1px 0 #263238;
+      box-shadow: 0 1px 0 #22303C;
     }
 
-    /* 地図ブロックのスタイル */
-    .map-tile {
-      border: 2.5px solid #263238;
-      border-radius: 14px;
-      box-shadow: 0 3px 0 #263238;
-      transition: transform 0.08s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.1s ease, box-shadow 0.08s ease;
+    .pref-shape {
+      stroke: #22303C;
+      stroke-width: 2.2;
+      stroke-linejoin: round;
       cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      padding: 2px;
-      position: relative;
+      transition: filter 0.1s ease, fill 0.12s ease;
     }
 
-    .map-tile:active {
-      transform: scale(0.92) translateY(2px);
-      box-shadow: 0 1px 0 #263238;
+    .pref-shape:hover {
+      filter: brightness(1.06);
     }
 
-    .map-tile.is-guide {
-      background-color: #FFEB3B !important;
-      transform: scale(1.08) translateY(-3px);
-      box-shadow: 0 0 0 4px #FF5722, 0 6px 0 #263238;
-      z-index: 10;
+    .pref-shape.is-guide {
+      fill: #FFE600 !important;
+      stroke: #FF3D00;
+      stroke-width: 3.5;
     }
 
-    .map-tile.is-hit-perfect {
-      background-color: #69F0AE !important;
-      transform: scale(1.1);
-      z-index: 10;
+    .pref-shape.is-hit-perfect {
+      fill: #00E676 !important;
     }
 
-    .map-tile.is-hit-good {
-      background-color: #40C4FF !important;
-      transform: scale(1.05);
-      z-index: 10;
+    .pref-shape.is-hit-good {
+      fill: #40C4FF !important;
     }
 
-    .map-tile.is-hit-miss {
-      background-color: #FF5252 !important;
-      color: #FFFFFF !important;
-      animation: shakeTile 0.25s ease;
-      z-index: 10;
+    .pref-shape.is-hit-miss {
+      fill: #FF5252 !important;
     }
 
-    @keyframes shakeTile {
-      0%, 100% { transform: translateX(0); }
-      25% { transform: translateX(-5px); }
-      75% { transform: translateX(5px); }
+    .pref-label {
+      pointer-events: none;
+      font-weight: 900;
+      fill: #1E293B;
+      text-anchor: middle;
+      dominant-baseline: central;
+      paint-order: stroke;
+      stroke: #FFFFFF;
+      stroke-width: 3.5px;
+      stroke-linejoin: round;
     }
 
-    @keyframes beatPulse {
-      0% { transform: scale(1.22); }
+    @keyframes beatPop {
+      0% { transform: scale(1.35); }
       100% { transform: scale(1); }
     }
 
-    .beat-pulse {
-      animation: beatPulse 0.18s ease-out;
+    .beat-pop {
+      animation: beatPop 0.16s ease-out;
     }
 
-    @keyframes floatUp {
-      0% { opacity: 1; transform: translate(-50%, 0) scale(0.8); }
-      100% { opacity: 0; transform: translate(-50%, -36px) scale(1.15); }
+    @keyframes floatScore {
+      0% { opacity: 1; transform: translate(-50%, 0) scale(0.85); }
+      100% { opacity: 0; transform: translate(-50%, -32px) scale(1.15); }
     }
 
-    .judge-popup {
-      position: absolute;
-      left: 50%;
-      top: -12px;
+    .floating-judge {
+      position: fixed;
       pointer-events: none;
       font-weight: 900;
-      font-size: 14px;
+      font-size: 16px;
       white-space: nowrap;
       text-shadow: 0 2px 0 #FFFFFF, 0 -2px 0 #FFFFFF, 2px 0 0 #FFFFFF, -2px 0 0 #FFFFFF;
-      animation: floatUp 0.55s ease-out forwards;
-      z-index: 30;
+      animation: floatScore 0.6s ease-out forwards;
+      z-index: 60;
     }
   </style>
 </head>
 <body>
   <div class="app-container px-3 py-3">
-    <!-- ==================== 1. タイトル＆エリア選択画面 ==================== -->
-    <section id="screenSelect" class="space-y-3.5 my-auto">
-      <header class="pop-card p-4 bg-gradient-to-r from-[#FF7043] via-[#FFCA28] to-[#26C6DA] text-white text-center relative overflow-hidden">
-        <div class="inline-block bg-[#263238] text-[#FFEB3B] text-[11px] font-black px-3 py-0.5 rounded-full mb-1">
-          🎵 全32ステージ・オリジナル楽曲搭載！
+    <!-- ==================== 1. エリア・ステージ選択画面 ==================== -->
+    <section id="screenSelect" class="space-y-3 my-auto">
+      <header class="pop-card p-4 bg-gradient-to-r from-[#FF7043] via-[#FFB300] to-[#29B6F6] text-white text-center">
+        <div class="inline-block bg-[#22303C] text-[#FFE600] text-[11px] font-black px-3 py-0.5 rounded-full mb-1">
+          🎶 全32曲・リアル日本地図リズムゲーム
         </div>
-        <h1 class="text-2xl font-black tracking-wide drop-shadow-[0_2px_0_#263238]">
+        <h1 class="text-2xl font-black tracking-wide drop-shadow-[0_2px_0_#22303C]">
           リズムで日本地図！<br />都道府県ビート
         </h1>
-        <p class="text-xs font-bold text-[#263238] bg-white/90 rounded-full px-3 py-1 inline-block mt-1.5">
-          おてほんのリズムをきいて、地図をポンポンたたこう！
+        <p class="text-xs font-bold text-[#22303C] bg-white/95 rounded-full px-3 py-1 inline-block mt-1.5">
+          曲にのって、要所要所のコールに合わせて地図をタッチ！
         </p>
       </header>
 
-      <!-- エリア選択グリッド -->
+      <!-- エリア選択 -->
       <div class="pop-card p-3.5 space-y-2.5">
         <div class="flex items-center justify-between">
           <h2 class="font-black text-base flex items-center gap-1.5">
             <span>🗺️</span>
-            <span>あそぶ エリアを えらぼう</span>
+            <span>エリアを えらぼう</span>
           </h2>
-          <span id="totalStarsLabel" class="text-xs font-black bg-[#FFF3CD] border-2 border-[#263238] px-2.5 py-0.5 rounded-full">
+          <span id="totalStarsLabel" class="text-xs font-black bg-[#FFF3CD] border-2 border-[#22303C] px-2.5 py-0.5 rounded-full">
             ⭐ 0 / 96
           </span>
         </div>
-
         <div id="regionGrid" class="grid grid-cols-2 gap-2"></div>
       </div>
 
-      <!-- ステージ選択パネル -->
-      <div id="stageSelectCard" class="pop-card p-3.5 space-y-2.5 bg-[#FFFDF7]">
-        <div class="flex items-center justify-between">
+      <!-- ステージ選択 -->
+      <div class="pop-card p-3.5 space-y-2.5 bg-[#FFFDF8]">
+        <div class="flex items-center justify-between gap-2">
           <div>
-            <div class="text-[11px] font-bold text-[#607D8B]">えらんでいるエリア</div>
+            <div class="text-[11px] font-bold text-[#546E7A]">えらんだエリア</div>
             <h3 id="selectedRegionTitle" class="text-lg font-black text-[#E65100]">関東地方</h3>
           </div>
-          <span id="selectedRegionMusicTag" class="text-[11px] font-black px-2.5 py-1 rounded-xl bg-[#E0F7FA] border-2 border-[#263238] text-[#006064]">
-            🎹 都会派ファンク
+          <span id="selectedRegionMusicTag" class="text-[11px] font-black px-2.5 py-1 rounded-xl bg-[#E1F5FE] border-2 border-[#22303C] text-[#01579B]">
+            🎹 シティ・グルーヴ
           </span>
         </div>
-
         <div id="stageList" class="grid grid-cols-1 gap-2"></div>
       </div>
     </section>
 
-    <!-- ==================== 2. リズムプレイ画面 ==================== -->
-    <section id="screenPlay" class="hidden flex-1 flex flex-col justify-between space-y-2.5">
-      <!-- 上部ステータスバー -->
-      <div class="pop-card px-3 py-2 flex items-center justify-between bg-white">
+    <!-- ==================== 2. プレイ画面 ==================== -->
+    <section id="screenPlay" class="hidden flex-1 flex flex-col justify-between space-y-2">
+      <!-- ステータスバー -->
+      <div class="pop-card px-3 py-2 flex items-center justify-between">
         <button
           type="button"
           id="quitGameBtn"
-          class="text-xs font-black px-2.5 py-1.5 rounded-xl bg-[#ECEFF1] border-2 border-[#263238] active:translate-y-0.5"
+          class="text-xs font-black px-2.5 py-1.5 rounded-xl bg-[#ECEFF1] border-2 border-[#22303C]"
         >
           ← やめる
         </button>
 
         <div class="text-center">
           <div id="playHeaderTitle" class="text-xs font-black text-[#37474F]">関東地方・Stage 1</div>
-          <div id="playPhaseBadge" class="inline-block text-[11px] font-black px-2.5 py-0.5 rounded-full bg-[#FFEB3B] border border-[#263238] mt-0.5">
+          <div id="playPhaseBadge" class="inline-block text-[11px] font-black px-2.5 py-0.5 rounded-full bg-[#FFE600] border border-[#22303C] mt-0.5">
             れんしゅうパート
           </div>
         </div>
 
         <div class="text-right">
-          <div class="text-[10px] font-bold text-[#607D8B]">スコア</div>
+          <div class="text-[10px] font-bold text-[#546E7A]">スコア</div>
           <div id="playScoreText" class="text-sm font-black text-[#E65100]">0</div>
         </div>
       </div>
 
-      <!-- コール＆レスポンス表示エリア -->
-      <div class="pop-card p-3 bg-[#263238] text-white space-y-2 relative">
+      <!-- 楽曲ビート＆コールボード -->
+      <div class="pop-card p-3 bg-[#1E2A38] text-white space-y-2">
         <div class="flex items-center justify-between gap-2">
-          <!-- 4拍ビートランプ -->
+          <!-- 4拍ビートインジケーター -->
           <div class="flex items-center gap-1.5" id="beatDots">
-            <span class="w-3.5 h-3.5 rounded-full bg-[#546E7A] border border-white/40 transition-transform"></span>
-            <span class="w-3.5 h-3.5 rounded-full bg-[#546E7A] border border-white/40 transition-transform"></span>
-            <span class="w-3.5 h-3.5 rounded-full bg-[#546E7A] border border-white/40 transition-transform"></span>
-            <span class="w-3.5 h-3.5 rounded-full bg-[#546E7A] border border-white/40 transition-transform"></span>
+            <span class="w-3.5 h-3.5 rounded-full bg-[#455A64] border border-white/30"></span>
+            <span class="w-3.5 h-3.5 rounded-full bg-[#455A64] border border-white/30"></span>
+            <span class="w-3.5 h-3.5 rounded-full bg-[#455A64] border border-white/30"></span>
+            <span class="w-3.5 h-3.5 rounded-full bg-[#455A64] border border-white/30"></span>
           </div>
 
-          <!-- ターン表示＆スキップボタン -->
-          <div class="flex items-center gap-2">
-            <span id="turnBanner" class="text-xs font-black px-2.5 py-0.5 rounded-full bg-[#FF7043] text-white">
-              まずは きいてね！
+          <div class="flex items-center gap-1.5">
+            <span id="turnBanner" class="text-xs font-black px-2.5 py-0.5 rounded-full bg-[#29B6F6] text-[#102027]">
+              🎵 曲をきいてノろう！
             </span>
             <button
               type="button"
               id="skipPracticeBtn"
-              class="text-[11px] font-black px-2.5 py-1 rounded-lg bg-[#FFD54F] text-[#263238] hover:bg-[#FFCA28]"
+              class="text-[11px] font-black px-2 py-1 rounded-lg bg-[#FFE600] text-[#22303C]"
             >
-              れんしゅうスキップ ≫
+              本番へ ≫
             </button>
           </div>
         </div>
 
-        <!-- お題コールスロット（最大4拍分のカード） -->
-        <div id="callSlots" class="grid grid-cols-3 gap-2 min-h-[58px]"></div>
+        <!-- コール表示エリア（出題がない小節は「♪ グルーヴタイム ♪」を表示） -->
+        <div id="callArea" class="min-h-[58px] rounded-xl bg-[#2B3B4E] border border-white/15 p-2 flex items-center justify-center">
+          <div id="grooveMessage" class="text-sm font-black text-[#80DEEA] tracking-wide">
+            ♪ イントロ・グルーヴタイム：曲のリズムを感じよう ♪
+          </div>
+          <div id="callSlots" class="hidden w-full grid grid-cols-3 gap-1.5"></div>
+        </div>
 
-        <!-- 進行バー -->
+        <!-- ステージ進行バー -->
         <div class="w-full h-2 bg-[#37474F] rounded-full overflow-hidden">
-          <div id="progressBar" class="h-full bg-[#69F0AE] transition-all duration-300" style="width: 0%"></div>
+          <div id="progressBar" class="h-full bg-[#00E676] transition-all duration-300" style="width: 0%"></div>
         </div>
       </div>
 
-      <!-- デフォルメ日本地図タッチ盤 -->
-      <div class="pop-card p-2.5 flex-1 flex flex-col justify-between bg-[#DDF3FF] relative min-h-[330px]">
+      <!-- リアル日本地図（SVG）エリア -->
+      <div class="pop-card p-2 flex-1 flex flex-col justify-between bg-[#CBEBFF] min-h-[350px] relative">
         <div class="flex items-center justify-between px-1 mb-1">
-          <span id="mapSubHint" class="text-[11px] font-black text-[#0277BD]">
-            🎵 リズムに合わせて 地図をタッチ！
+          <span id="mapCaption" class="text-[11px] font-black text-[#01579B]">
+            🗺️ リアル日本地図（タップして回答）
           </span>
           <span id="comboBadge" class="text-xs font-black text-[#E65100]">
             COMBO 0
           </span>
         </div>
 
-        <!-- 地図グリッド描画領域 -->
-        <div id="mapBoard" class="flex-1 w-full grid gap-1.5 relative"></div>
+        <div id="svgMapWrapper" class="flex-1 w-full bg-[#DDF2FF] rounded-2xl border-2 border-[#22303C]/20 overflow-hidden flex items-center justify-center relative">
+          <svg id="japanSvg" viewBox="0 0 600 420" class="w-full h-full max-h-[390px]"></svg>
+        </div>
       </div>
     </section>
 
     <!-- ==================== 3. リザルト画面 ==================== -->
     <section id="screenResult" class="hidden my-auto space-y-4">
-      <div class="pop-card p-5 text-center space-y-3 bg-white">
-        <div id="resultBadge" class="inline-block px-4 py-1 rounded-full bg-[#FFEB3B] border-2 border-[#263238] text-xs font-black">
+      <div class="pop-card p-5 text-center space-y-3">
+        <div id="resultBadge" class="inline-block px-4 py-1 rounded-full bg-[#FFE600] border-2 border-[#22303C] text-xs font-black">
           STAGE CLEAR!
         </div>
-        <h2 id="resultTitle" class="text-2xl font-black text-[#263238]">かんぺきビート！</h2>
-
+        <h2 id="resultTitle" class="text-2xl font-black text-[#22303C]">ナイスグルーヴ！</h2>
         <div id="resultStars" class="text-4xl tracking-widest py-1">⭐⭐⭐</div>
 
-        <div class="grid grid-cols-3 gap-2 pt-1">
-          <div class="bg-[#FFF8E1] border-2 border-[#263238] rounded-2xl p-2.5">
+        <div class="grid grid-cols-3 gap-2">
+          <div class="bg-[#FFF8E1] border-2 border-[#22303C] rounded-2xl p-2.5">
             <div class="text-[10px] font-bold text-[#6D4C41]">スコア</div>
             <div id="resScore" class="text-lg font-black text-[#E65100]">0</div>
           </div>
-          <div class="bg-[#E8F5E9] border-2 border-[#263238] rounded-2xl p-2.5">
+          <div class="bg-[#E8F5E9] border-2 border-[#22303C] rounded-2xl p-2.5">
             <div class="text-[10px] font-bold text-[#2E7D32]">せいかいりつ</div>
             <div id="resAccuracy" class="text-lg font-black text-[#1B5E20]">100%</div>
           </div>
-          <div class="bg-[#E1F5FE] border-2 border-[#263238] rounded-2xl p-2.5">
+          <div class="bg-[#E1F5FE] border-2 border-[#22303C] rounded-2xl p-2.5">
             <div class="text-[10px] font-bold text-[#0277BD]">さいだいコンボ</div>
             <div id="resMaxCombo" class="text-lg font-black text-[#01579B]">0</div>
           </div>
         </div>
 
-        <!-- 復習リスト -->
-        <div id="reviewBox" class="hidden text-left bg-[#FFF3E0] border-2 border-[#263238] rounded-2xl p-3 space-y-1.5">
-          <div class="text-xs font-black text-[#E65100]">📝 おさらいチェック（まちがえた場所）</div>
+        <div id="reviewBox" class="hidden text-left bg-[#FFF3E0] border-2 border-[#22303C] rounded-2xl p-3 space-y-1">
+          <div class="text-xs font-black text-[#E65100]">📝 おさらいメモ</div>
           <div id="reviewList" class="text-xs font-bold text-[#37474F] space-y-1"></div>
         </div>
 
-        <div class="grid grid-cols-2 gap-2.5 pt-2">
+        <div class="grid grid-cols-2 gap-2.5 pt-1">
           <button
             type="button"
             id="retryStageBtn"
-            class="pop-btn py-3 rounded-2xl bg-[#FFCA28] font-black text-sm text-[#263238]"
+            class="pop-btn py-3 rounded-2xl bg-[#FFCA28] font-black text-sm text-[#22303C]"
           >
             🔄 もういちど
           </button>
           <button
             type="button"
             id="nextStageBtn"
-            class="pop-btn py-3 rounded-2xl bg-[#69F0AE] font-black text-sm text-[#263238]"
+            class="pop-btn py-3 rounded-2xl bg-[#00E676] font-black text-sm text-[#22303C]"
           >
             ▶ つぎのステージ
           </button>
@@ -304,7 +292,7 @@
         <button
           type="button"
           id="backToSelectBtn"
-          class="w-full py-2.5 rounded-xl bg-[#ECEFF1] border-2 border-[#263238] font-black text-xs text-[#37474F]"
+          class="w-full py-2.5 rounded-xl bg-[#ECEFF1] border-2 border-[#22303C] font-black text-xs text-[#37474F]"
         >
           🗺️ エリア・ステージえらびにもどる
         </button>
@@ -314,108 +302,176 @@
 
   <script>
     // =========================================================================
-    // 1. 47都道府県データ & デフォルメ地図グリッド配置
+    // 1. リアル寄りSVGパス＆47都道府県データ
     // =========================================================================
     const PREFECTURES = [
-      // 北海道・東北 (region: 'hokkaido_tohoku')
-      { id: 'hokkaido', region: 'hokkaido_tohoku', name: '北海道', kana: 'ほっかいどう', capital: '札幌市', specialty: 'ジンギスカン・じゃがいも', color: '#81D4FA', gx: 3, gy: 1, gw: 2, gh: 1 },
-      { id: 'aomori', region: 'hokkaido_tohoku', name: '青森県', kana: 'あおもり', capital: '青森市', specialty: 'りんご・ねぶた祭り', color: '#FFAB91', gx: 3, gy: 2, gw: 2, gh: 1 },
-      { id: 'iwate', region: 'hokkaido_tohoku', name: '岩手県', kana: 'いわて', capital: '盛岡市', specialty: 'わんこそば・中尊寺', color: '#A5D6A7', gx: 4, gy: 3, gw: 1, gh: 1 },
-      { id: 'akita', region: 'hokkaido_tohoku', name: '秋田県', kana: 'あきた', capital: '秋田市', specialty: 'きりたんぽ・なまはげ', color: '#FFE082', gx: 3, gy: 3, gw: 1, gh: 1 },
-      { id: 'miyagi', region: 'hokkaido_tohoku', name: '宮城県', kana: 'みやぎ', capital: '仙台市', specialty: '牛タン・松島', color: '#80CBC4', gx: 4, gy: 4, gw: 1, gh: 1 },
-      { id: 'yamagata', region: 'hokkaido_tohoku', name: '山形県', kana: 'やまがた', capital: '山形市', specialty: 'さくらんぼ・花笠まつり', color: '#F48FB1', gx: 3, gy: 4, gw: 1, gh: 1 },
-      { id: 'fukushima', region: 'hokkaido_tohoku', name: '福島県', kana: 'ふくしま', capital: '福島市', specialty: 'もも・赤べこ', color: '#CE93D8', gx: 3, gy: 5, gw: 2, gh: 1 },
+      // 北海道・東北
+      { id: 'hokkaido', region: 'hokkaido_tohoku', name: '北海道', kana: 'ほっかいどう', capital: '札幌市', specialty: 'ジンギスカン・じゃがいも', color: '#81D4FA',
+        path: 'M 390,26 L 468,18 L 522,38 L 548,70 L 525,92 L 486,84 L 464,106 L 424,96 L 386,74 Z', lx: 462, ly: 60 },
+      { id: 'aomori', region: 'hokkaido_tohoku', name: '青森', kana: 'あおもり', capital: '青森市', specialty: 'りんご・ねぶた祭り', color: '#FFAB91',
+        path: 'M 404,116 L 456,112 L 464,134 L 434,145 L 398,138 Z', lx: 432, ly: 130 },
+      { id: 'akita', region: 'hokkaido_tohoku', name: '秋田', kana: 'あきた', capital: '秋田市', specialty: 'きりたんぽ・なまはげ', color: '#FFE082',
+        path: 'M 396,140 L 426,144 L 424,186 L 390,184 Z', lx: 408, ly: 164 },
+      { id: 'iwate', region: 'hokkaido_tohoku', name: '岩手', kana: 'いわて', capital: '盛岡市', specialty: 'わんこそば・中尊寺', color: '#A5D6A7',
+        path: 'M 428,144 L 464,136 L 466,188 L 426,186 Z', lx: 446, ly: 164 },
+      { id: 'yamagata', region: 'hokkaido_tohoku', name: '山形', kana: 'やまがた', capital: '山形市', specialty: 'さくらんぼ・花笠まつり', color: '#F48FB1',
+        path: 'M 388,186 L 424,188 L 422,216 L 384,214 Z', lx: 404, ly: 201 },
+      { id: 'miyagi', region: 'hokkaido_tohoku', name: '宮城', kana: 'みやぎ', capital: '仙台市', specialty: '牛タン・松島', color: '#80CBC4',
+        path: 'M 426,188 L 462,190 L 456,218 L 424,216 Z', lx: 442, ly: 204 },
+      { id: 'fukushima', region: 'hokkaido_tohoku', name: '福島', kana: 'ふくしま', capital: '福島市', specialty: 'もも・赤べこ', color: '#CE93D8',
+        path: 'M 382,216 L 454,220 L 448,252 L 380,248 Z', lx: 418, ly: 235 },
 
-      // 関東 (region: 'kanto')
-      { id: 'gunma', region: 'kanto', name: '群馬県', kana: 'ぐんま', capital: '前橋市', specialty: '草津温泉・こんにゃく', color: '#A5D6A7', gx: 1, gy: 1, gw: 1, gh: 1 },
-      { id: 'tochigi', region: 'kanto', name: '栃木県', kana: 'とちぎ', capital: '宇都宮市', specialty: 'ぎょうざ・いちご・日光', color: '#FFE082', gx: 2, gy: 1, gw: 1, gh: 1 },
-      { id: 'ibaraki', region: 'kanto', name: '茨城県', kana: 'いばらき', capital: '水戸市', specialty: '納豆・メロン', color: '#80CBC4', gx: 3, gy: 1, gw: 1, gh: 2 },
-      { id: 'saitama', region: 'kanto', name: '埼玉県', kana: 'さいたま', capital: 'さいたま市', specialty: '草加せんべい・ねぎ', color: '#FFAB91', gx: 1, gy: 2, gw: 2, gh: 1 },
-      { id: 'tokyo', region: 'kanto', name: '東京都', kana: 'とうきょう', capital: '新宿区', specialty: '東京タワー・浅草雷門', color: '#F48FB1', gx: 1, gy: 3, gw: 2, gh: 1 },
-      { id: 'chiba', region: 'kanto', name: '千葉県', kana: 'ちば', capital: '千葉市', specialty: '落花生・しょうゆ', color: '#81D4FA', gx: 3, gy: 3, gw: 1, gh: 2 },
-      { id: 'kanagawa', region: 'kanto', name: '神奈川県', kana: 'かながわ', capital: '横浜市', specialty: '中華街・鎌倉の大仏', color: '#CE93D8', gx: 1, gy: 4, gw: 2, gh: 1 },
+      // 関東
+      { id: 'gunma', region: 'kanto', name: '群馬', kana: 'ぐんま', capital: '前橋市', specialty: '草津温泉・こんにゃく', color: '#A5D6A7',
+        path: 'M 352,248 L 386,250 L 384,282 L 348,278 Z', lx: 368, ly: 265 },
+      { id: 'tochigi', region: 'kanto', name: '栃木', kana: 'とちぎ', capital: '宇都宮市', specialty: 'ぎょうざ・いちご・日光', color: '#FFE082',
+        path: 'M 388,250 L 422,252 L 418,282 L 386,282 Z', lx: 403, ly: 267 },
+      { id: 'ibaraki', region: 'kanto', name: '茨城', kana: 'いばらき', capital: '水戸市', specialty: '納豆・メロン', color: '#80CBC4',
+        path: 'M 424,252 L 454,254 L 448,292 L 420,284 Z', lx: 436, ly: 273 },
+      { id: 'saitama', region: 'kanto', name: '埼玉', kana: 'さいたま', capital: 'さいたま市', specialty: '草加せんべい・ねぎ', color: '#FFAB91',
+        path: 'M 352,280 L 398,282 L 396,300 L 352,298 Z', lx: 375, ly: 290 },
+      { id: 'chiba', region: 'kanto', name: '千葉', kana: 'ちば', capital: '千葉市', specialty: '落花生・しょうゆ', color: '#81D4FA',
+        path: 'M 404,286 L 442,294 L 434,328 L 406,322 Z', lx: 422, ly: 308 },
+      { id: 'tokyo', region: 'kanto', name: '東京', kana: 'とうきょう', capital: '新宿区', specialty: '東京タワー・浅草雷門', color: '#F48FB1',
+        path: 'M 346,300 L 404,300 L 404,313 L 346,311 Z', lx: 376, ly: 306 },
+      { id: 'kanagawa', region: 'kanto', name: '神奈川', kana: 'かながわ', capital: '横浜市', specialty: '中華街・鎌倉の大仏', color: '#CE93D8',
+        path: 'M 352,312 L 398,314 L 392,328 L 356,326 Z', lx: 375, ly: 320 },
 
-      // 中部 (region: 'chubu')
-      { id: 'niigata', region: 'chubu', name: '新潟県', kana: 'にいがた', capital: '新潟市', specialty: 'コシヒカリ・佐渡島', color: '#81D4FA', gx: 4, gy: 1, gw: 1, gh: 1 },
-      { id: 'toyama', region: 'chubu', name: '富山県', kana: 'とやま', capital: '富山市', specialty: 'ホタルイカ・黒部ダム', color: '#80CBC4', gx: 3, gy: 1, gw: 1, gh: 1 },
-      { id: 'ishikawa', region: 'chubu', name: '石川県', kana: 'いしかわ', capital: '金沢市', specialty: '兼六園・金箔', color: '#FFE082', gx: 2, gy: 1, gw: 1, gh: 2 },
-      { id: 'fukui', region: 'chubu', name: '福井県', kana: 'ふくい', capital: '福井市', specialty: '恐竜博物館・越前ガニ', color: '#FFAB91', gx: 1, gy: 2, gw: 1, gh: 2 },
-      { id: 'nagano', region: 'chubu', name: '長野県', kana: 'ながの', capital: '長野市', specialty: '信州そば・レタス', color: '#A5D6A7', gx: 3, gy: 2, gw: 1, gh: 2 },
-      { id: 'yamanashi', region: 'chubu', name: '山梨県', kana: 'やまなし', capital: '甲府市', specialty: 'ぶどう・ほうとう', color: '#CE93D8', gx: 4, gy: 2, gw: 1, gh: 1 },
-      { id: 'gifu', region: 'chubu', name: '岐阜県', kana: 'ぎふ', capital: '岐阜市', specialty: '白川郷・飛騨牛', color: '#C5E1A5', gx: 2, gy: 3, gw: 1, gh: 1 },
-      { id: 'shizuoka', region: 'chubu', name: '静岡県', kana: 'しずおか', capital: '静岡市', specialty: 'お茶・富士山・うなぎ', color: '#4FC3F7', gx: 4, gy: 3, gw: 1, gh: 2 },
-      { id: 'aichi', region: 'chubu', name: '愛知県', kana: 'あいち', capital: '名古屋市', specialty: 'みそカツ・金のしゃちほこ', color: '#F48FB1', gx: 2, gy: 4, gw: 2, gh: 1 },
+      // 中部
+      { id: 'niigata', region: 'chubu', name: '新潟', kana: 'にいがた', capital: '新潟市', specialty: 'コシヒカリ・佐渡島', color: '#81D4FA',
+        path: 'M 332,204 L 382,216 L 378,248 L 326,238 Z', lx: 355, ly: 228 },
+      { id: 'toyama', region: 'chubu', name: '富山', kana: 'とやま', capital: '富山市', specialty: 'ホタルイカ・黒部ダム', color: '#80CBC4',
+        path: 'M 296,242 L 324,240 L 324,262 L 296,262 Z', lx: 310, ly: 252 },
+      { id: 'ishikawa', region: 'chubu', name: '石川', kana: 'いしかわ', capital: '金沢市', specialty: '兼六園・金箔', color: '#FFE082',
+        path: 'M 278,214 L 304,208 L 296,264 L 274,258 Z', lx: 288, ly: 240 },
+      { id: 'fukui', region: 'chubu', name: '福井', kana: 'ふくい', capital: '福井市', specialty: '恐竜博物館・越前ガニ', color: '#FFAB91',
+        path: 'M 254,260 L 294,264 L 284,286 L 252,280 Z', lx: 270, ly: 273 },
+      { id: 'nagano', region: 'chubu', name: '長野', kana: 'ながの', capital: '長野市', specialty: '信州そば・レタス', color: '#A5D6A7',
+        path: 'M 324,242 L 350,248 L 348,298 L 318,294 Z', lx: 334, ly: 272 },
+      { id: 'gifu', region: 'chubu', name: '岐阜', kana: 'ぎふ', capital: '岐阜市', specialty: '白川郷・飛騨牛', color: '#C5E1A5',
+        path: 'M 294,264 L 318,264 L 316,302 L 286,298 Z', lx: 302, ly: 282 },
+      { id: 'yamanashi', region: 'chubu', name: '山梨', kana: 'やまなし', capital: '甲府市', specialty: 'ぶどう・ほうとう', color: '#CE93D8',
+        path: 'M 348,282 L 352,300 L 328,306 L 326,288 Z', lx: 339, ly: 295 },
+      { id: 'shizuoka', region: 'chubu', name: '静岡', kana: 'しずおか', capital: '静岡市', specialty: 'お茶・富士山・うなぎ', color: '#4FC3F7',
+        path: 'M 318,304 L 352,312 L 346,332 L 312,324 Z', lx: 333, ly: 318 },
+      { id: 'aichi', region: 'chubu', name: '愛知', kana: 'あいち', capital: '名古屋市', specialty: 'みそカツ・金のしゃちほこ', color: '#F48FB1',
+        path: 'M 288,300 L 318,304 L 312,328 L 286,322 Z', lx: 302, ly: 313 },
 
-      // 近畿 (region: 'kinki')
-      { id: 'shiga', region: 'kinki', name: '滋賀県', kana: 'しが', capital: '大津市', specialty: '琵琶湖・信楽焼', color: '#81D4FA', gx: 3, gy: 1, gw: 1, gh: 1 },
-      { id: 'kyoto', region: 'kinki', name: '京都府', kana: 'きょうと', capital: '京都市', specialty: '金閣寺・八つ橋', color: '#CE93D8', gx: 2, gy: 1, gw: 1, gh: 2 },
-      { id: 'hyogo', region: 'kinki', name: '兵庫県', kana: 'ひょうご', capital: '神戸市', specialty: '姫路城・明石焼き', color: '#FFE082', gx: 1, gy: 1, gw: 1, gh: 2 },
-      { id: 'osaka', region: 'kinki', name: '大阪府', kana: 'おおさか', capital: '大阪市', specialty: 'たこ焼き・お好み焼き', color: '#FFAB91', gx: 2, gy: 3, gw: 1, gh: 1 },
-      { id: 'nara', region: 'kinki', name: '奈良県', kana: 'なら', capital: '奈良市', specialty: '奈良公園のシカ・大仏', color: '#A5D6A7', gx: 3, gy: 2, gw: 1, gh: 2 },
-      { id: 'mie', region: 'kinki', name: '三重県', kana: 'みえ', capital: '津市', specialty: '伊勢神宮・松阪牛', color: '#80CBC4', gx: 4, gy: 2, gw: 1, gh: 2 },
-      { id: 'wakayama', region: 'kinki', name: '和歌山県', kana: 'わかやま', capital: '和歌山市', specialty: 'みかん・梅干し', color: '#F48FB1', gx: 2, gy: 4, gw: 2, gh: 1 },
+      // 近畿
+      { id: 'shiga', region: 'kinki', name: '滋賀', kana: 'しが', capital: '大津市', specialty: '琵琶湖・信楽焼', color: '#81D4FA',
+        path: 'M 256,284 L 282,286 L 280,306 L 254,304 Z', lx: 268, ly: 295 },
+      { id: 'kyoto', region: 'kinki', name: '京都', kana: 'きょうと', capital: '京都市', specialty: '金閣寺・八つ橋', color: '#CE93D8',
+        path: 'M 226,278 L 256,282 L 254,306 L 226,304 Z', lx: 241, ly: 292 },
+      { id: 'hyogo', region: 'kinki', name: '兵庫', kana: 'ひょうご', capital: '神戸市', specialty: '姫路城・明石焼き', color: '#FFE082',
+        path: 'M 196,276 L 226,278 L 224,316 L 194,312 Z', lx: 210, ly: 296 },
+      { id: 'osaka', region: 'kinki', name: '大阪', kana: 'おおさか', capital: '大阪市', specialty: 'たこ焼き・お好み焼き', color: '#FFAB91',
+        path: 'M 224,306 L 242,306 L 238,326 L 222,322 Z', lx: 231, ly: 316 },
+      { id: 'nara', region: 'kinki', name: '奈良', kana: 'なら', capital: '奈良市', specialty: '奈良公園のシカ・大仏', color: '#A5D6A7',
+        path: 'M 242,306 L 260,306 L 258,338 L 238,334 Z', lx: 249, ly: 322 },
+      { id: 'mie', region: 'kinki', name: '三重', kana: 'みえ', capital: '津市', specialty: '伊勢神宮・松阪牛', color: '#80CBC4',
+        path: 'M 260,306 L 286,304 L 278,342 L 258,338 Z', lx: 270, ly: 324 },
+      { id: 'wakayama', region: 'kinki', name: '和歌山', kana: 'わかやま', capital: '和歌山市', specialty: 'みかん・梅干し', color: '#F48FB1',
+        path: 'M 218,324 L 258,338 L 250,356 L 214,344 Z', lx: 236, ly: 342 },
 
-      // 中国 (region: 'chugoku')
-      { id: 'tottori', region: 'chugoku', name: '鳥取県', kana: 'とっとり', capital: '鳥取市', specialty: '鳥取砂丘・二十世紀梨', color: '#FFE082', gx: 3, gy: 1, gw: 1, gh: 1 },
-      { id: 'shimane', region: 'chugoku', name: '島根県', kana: 'しまね', capital: '松江市', specialty: '出雲大社・しじみ', color: '#CE93D8', gx: 2, gy: 1, gw: 1, gh: 1 },
-      { id: 'okayama', region: 'chugoku', name: '岡山県', kana: 'おかやま', capital: '岡山市', specialty: 'ももたろう・マスカット', color: '#F48FB1', gx: 3, gy: 2, gw: 1, gh: 1 },
-      { id: 'hiroshima', region: 'chugoku', name: '広島県', kana: 'ひろしま', capital: '広島市', specialty: '厳島神社・もみじまんじゅう', color: '#FFAB91', gx: 2, gy: 2, gw: 1, gh: 1 },
-      { id: 'yamaguchi', region: 'chugoku', name: '山口県', kana: 'やまぐち', capital: '山口市', specialty: 'ふぐ・秋芳洞', color: '#81D4FA', gx: 1, gy: 1, gw: 1, gh: 2 },
+      // 中国
+      { id: 'shimane', region: 'chugoku', name: '島根', kana: 'しまね', capital: '松江市', specialty: '出雲大社・しじみ', color: '#CE93D8',
+        path: 'M 136,274 L 168,270 L 166,292 L 132,290 Z', lx: 150, ly: 281 },
+      { id: 'tottori', region: 'chugoku', name: '鳥取', kana: 'とっとり', capital: '鳥取市', specialty: '鳥取砂丘・二十世紀梨', color: '#FFE082',
+        path: 'M 168,270 L 196,274 L 194,294 L 166,292 Z', lx: 181, ly: 283 },
+      { id: 'yamaguchi', region: 'chugoku', name: '山口', kana: 'やまぐち', capital: '山口市', specialty: 'ふぐ・秋芳洞', color: '#81D4FA',
+        path: 'M 104,288 L 134,290 L 132,314 L 102,310 Z', lx: 118, ly: 301 },
+      { id: 'hiroshima', region: 'chugoku', name: '広島', kana: 'ひろしま', capital: '広島市', specialty: '厳島神社・もみじまんじゅう', color: '#FFAB91',
+        path: 'M 134,290 L 164,292 L 162,316 L 132,314 Z', lx: 148, ly: 304 },
+      { id: 'okayama', region: 'chugoku', name: '岡山', kana: 'おかやま', capital: '岡山市', specialty: 'ももたろう・マスカット', color: '#F48FB1',
+        path: 'M 164,292 L 194,294 L 192,316 L 162,316 Z', lx: 178, ly: 305 },
 
-      // 四国 (region: 'shikoku')
-      { id: 'kagawa', region: 'shikoku', name: '香川県', kana: 'かがわ', capital: '高松市', specialty: '讃岐うどん・オリーブ', color: '#FFE082', gx: 2, gy: 1, gw: 1, gh: 1 },
-      { id: 'tokushima', region: 'shikoku', name: '徳島県', kana: 'とくしま', capital: '徳島市', specialty: '阿波おどり・なると金時', color: '#80CBC4', gx: 2, gy: 2, gw: 1, gh: 1 },
-      { id: 'ehime', region: 'shikoku', name: '愛媛県', kana: 'えひめ', capital: '松山市', specialty: 'いよかん・道後温泉', color: '#FFAB91', gx: 1, gy: 1, gw: 1, gh: 1 },
-      { id: 'kochi', region: 'shikoku', name: '高知県', kana: 'こうち', capital: '高知市', specialty: 'カツオのたたき・四万十川', color: '#81D4FA', gx: 1, gy: 2, gw: 1, gh: 1 },
+      // 四国
+      { id: 'kagawa', region: 'shikoku', name: '香川', kana: 'かがわ', capital: '高松市', specialty: '讃岐うどん・オリーブ', color: '#FFE082',
+        path: 'M 168,330 L 194,328 L 192,342 L 166,342 Z', lx: 180, ly: 335 },
+      { id: 'ehime', region: 'shikoku', name: '愛媛', kana: 'えひめ', capital: '松山市', specialty: 'いよかん・道後温泉', color: '#FFAB91',
+        path: 'M 136,334 L 168,330 L 166,352 L 134,352 Z', lx: 151, ly: 342 },
+      { id: 'tokushima', region: 'shikoku', name: '徳島', kana: 'とくしま', capital: '徳島市', specialty: '阿波おどり・なると金時', color: '#80CBC4',
+        path: 'M 194,328 L 214,334 L 208,354 L 192,342 Z', lx: 202, ly: 341 },
+      { id: 'kochi', region: 'shikoku', name: '高知', kana: 'こうち', capital: '高知市', specialty: 'カツオのたたき・四万十川', color: '#81D4FA',
+        path: 'M 142,352 L 208,354 L 198,370 L 146,368 Z', lx: 174, ly: 361 },
 
-      // 九州・沖縄 (region: 'kyushu_okinawa')
-      { id: 'fukuoka', region: 'kyushu_okinawa', name: '福岡県', kana: 'ふくおか', capital: '福岡市', specialty: '明太子・あまおう', color: '#F48FB1', gx: 2, gy: 1, gw: 2, gh: 1 },
-      { id: 'saga', region: 'kyushu_okinawa', name: '佐賀県', kana: 'さが', capital: '佐賀市', specialty: '有田焼・吉野ヶ里遺跡', color: '#80CBC4', gx: 1, gy: 1, gw: 1, gh: 1 },
-      { id: 'nagasaki', region: 'kyushu_okinawa', name: '長崎県', kana: 'ながさき', capital: '長崎市', specialty: 'カステラ・ちゃんぽん', color: '#81D4FA', gx: 1, gy: 2, gw: 1, gh: 1 },
-      { id: 'kumamoto', region: 'kyushu_okinawa', name: '熊本県', kana: 'くまもと', capital: '熊本市', specialty: '阿蘇山・熊本城・スイカ', color: '#A5D6A7', gx: 2, gy: 2, gw: 1, gh: 1 },
-      { id: 'oita', region: 'kyushu_okinawa', name: '大分県', kana: 'おおいた', capital: '大分市', specialty: '別府温泉・かぼす', color: '#FFE082', gx: 3, gy: 2, gw: 1, gh: 1 },
-      { id: 'miyazaki', region: 'kyushu_okinawa', name: '宮崎県', kana: 'みやざき', capital: '宮崎市', specialty: 'マンゴー・チキン南蛮', color: '#FFAB91', gx: 3, gy: 3, gw: 1, gh: 1 },
-      { id: 'kagoshima', region: 'kyushu_okinawa', name: '鹿児島県', kana: 'かごしま', capital: '鹿児島市', specialty: '桜島・さつまいも', color: '#CE93D8', gx: 2, gy: 3, gw: 1, gh: 1 },
-      { id: 'okinawa', region: 'kyushu_okinawa', name: '沖縄県', kana: 'おきなわ', capital: '那覇市', specialty: '美ら海水族館・シーサー', color: '#4DD0E1', gx: 1, gy: 3, gw: 1, gh: 1 }
+      // 九州・沖縄
+      { id: 'fukuoka', region: 'kyushu_okinawa', name: '福岡', kana: 'ふくおか', capital: '福岡市', specialty: '明太子・あまおう', color: '#F48FB1',
+        path: 'M 74,312 L 106,312 L 104,330 L 72,328 Z', lx: 89, ly: 321 },
+      { id: 'saga', region: 'kyushu_okinawa', name: '佐賀', kana: 'さが', capital: '佐賀市', specialty: '有田焼・吉野ヶ里遺跡', color: '#80CBC4',
+        path: 'M 58,320 L 74,322 L 74,338 L 58,336 Z', lx: 66, ly: 329 },
+      { id: 'nagasaki', region: 'kyushu_okinawa', name: '長崎', kana: 'ながさき', capital: '長崎市', specialty: 'カステラ・ちゃんぽん', color: '#81D4FA',
+        path: 'M 38,324 L 58,326 L 56,356 L 38,350 Z', lx: 47, ly: 340 },
+      { id: 'oita', region: 'kyushu_okinawa', name: '大分', kana: 'おおいた', capital: '大分市', specialty: '別府温泉・かぼす', color: '#FFE082',
+        path: 'M 104,324 L 128,328 L 122,348 L 102,344 Z', lx: 115, ly: 336 },
+      { id: 'kumamoto', region: 'kyushu_okinawa', name: '熊本', kana: 'くまもと', capital: '熊本市', specialty: '阿蘇山・熊本城・スイカ', color: '#A5D6A7',
+        path: 'M 74,332 L 102,332 L 100,362 L 72,358 Z', lx: 87, ly: 347 },
+      { id: 'miyazaki', region: 'kyushu_okinawa', name: '宮崎', kana: 'みやざき', capital: '宮崎市', specialty: 'マンゴー・チキン南蛮', color: '#FFAB91',
+        path: 'M 102,346 L 122,348 L 114,378 L 98,374 Z', lx: 109, ly: 362 },
+      { id: 'kagoshima', region: 'kyushu_okinawa', name: '鹿児島', kana: 'かごしま', capital: '鹿児島市', specialty: '桜島・さつまいも', color: '#CE93D8',
+        path: 'M 68,360 L 98,362 L 94,394 L 66,388 Z', lx: 81, ly: 377 },
+      { id: 'okinawa', region: 'kyushu_okinawa', name: '沖縄', kana: 'おきなわ', capital: '那覇市', specialty: '美ら海水族館・シーサー', color: '#4DD0E1',
+        path: 'M 24,382 L 54,380 L 52,404 L 22,404 Z', lx: 38, ly: 393 }
     ];
 
     const REGIONS = [
-      { id: 'hokkaido_tohoku', name: '北海道・東北', shortName: '北海道・東北', emoji: '⛄', color: '#81D4FA', musicLabel: '❄️ 北国のマーチ', gx: 4, gy: 1, gw: 1, gh: 2, cols: 4, rows: 5, scale: [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50], wave: 'triangle', baseBpm: 104 },
-      { id: 'kanto', name: '関東地方', shortName: '関東', emoji: '🗼', color: '#FFAB91', musicLabel: '🎹 都会派ファンク', gx: 4, gy: 3, gw: 1, gh: 1, cols: 3, rows: 4, scale: [261.63, 311.13, 349.23, 392.00, 466.16, 523.25], wave: 'square', baseBpm: 112 },
-      { id: 'chubu', name: '中部地方', shortName: '中部', emoji: '🗻', color: '#A5D6A7', musicLabel: '🔔 富士のスキップ', gx: 3, gy: 2, gw: 1, gh: 2, cols: 4, rows: 4, scale: [293.66, 329.63, 369.99, 440.00, 493.88, 587.33], wave: 'sine', baseBpm: 108 },
-      { id: 'kinki', name: '近畿地方', shortName: '近畿', emoji: '⛩️', color: '#CE93D8', musicLabel: '🏮 和風お祭りビート', gx: 2, gy: 3, gw: 1, gh: 2, cols: 4, rows: 4, scale: [293.66, 329.63, 349.23, 440.00, 466.16, 587.33], wave: 'sawtooth', baseBpm: 116 },
-      { id: 'chugoku', name: '中国地方', shortName: '中国', emoji: '🍑', color: '#F48FB1', musicLabel: '🌊 瀬戸内ポップ', gx: 1, gy: 2, gw: 2, gh: 1, cols: 3, rows: 2, scale: [329.63, 392.00, 440.00, 493.88, 587.33, 659.25], wave: 'triangle', baseBpm: 110 },
-      { id: 'shikoku', name: '四国地方', shortName: '四国', emoji: '🍊', color: '#FFE082', musicLabel: '💃 阿波おどりリズム', gx: 2, gy: 4, gw: 1, gh: 1, cols: 2, rows: 2, scale: [349.23, 392.00, 440.00, 523.25, 587.33, 698.46], wave: 'square', baseBpm: 118 },
-      { id: 'kyushu_okinawa', name: '九州・沖縄', shortName: '九州・沖縄', emoji: '🌺', color: '#4DD0E1', musicLabel: '🥁 琉球サンバ', gx: 1, gy: 3, gw: 1, gh: 2, cols: 3, rows: 3, scale: [261.63, 329.63, 349.23, 392.00, 493.88, 523.25], wave: 'triangle', baseBpm: 114 },
-      { id: 'all_japan', name: '全国制覇（2段階ズーム）', shortName: '全国', emoji: '🇯🇵', color: '#FFD54F', musicLabel: '👑 グランドフィナーレ', gx: 1, gy: 1, gw: 1, gh: 1, cols: 4, rows: 4, scale: [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25], wave: 'square', baseBpm: 112 }
+      { id: 'hokkaido_tohoku', name: '北海道・東北', shortName: '北海道・東北', emoji: '⛄', color: '#81D4FA', musicLabel: '❄️ 北国のストリングス＆ベル', viewBox: '365 10 195 250', baseBpm: 98,
+        chords: [[523.25, 659.25, 783.99], [440.00, 523.25, 659.25], [349.23, 440.00, 523.25], [392.00, 493.88, 587.33]] },
+      { id: 'kanto', name: '関東地方', shortName: '関東', emoji: '🗼', color: '#FFAB91', musicLabel: '🎹 シティ・グルーヴ＆ファンク', viewBox: '338 242 122 95', baseBpm: 104,
+        chords: [[261.63, 329.63, 392.00, 493.88], [220.00, 261.63, 329.63, 392.00], [174.61, 220.00, 261.63, 349.23], [196.00, 246.94, 293.66, 392.00]] },
+      { id: 'chubu', name: '中部地方', shortName: '中部', emoji: '🗻', color: '#A5D6A7', musicLabel: '🔔 富士のワルツ＆アルペジオ', viewBox: '245 200 145 140', baseBpm: 100,
+        chords: [[293.66, 369.99, 440.00], [246.94, 293.66, 369.99], [196.00, 246.94, 293.66], [220.00, 277.18, 329.63]] },
+      { id: 'kinki', name: '近畿地方', shortName: '近畿', emoji: '⛩️', color: '#CE93D8', musicLabel: '🏮 和風祭囃子＆和音ビート', viewBox: '188 270 105 94', baseBpm: 106,
+        chords: [[293.66, 349.23, 440.00], [261.63, 329.63, 392.00], [220.00, 261.63, 349.23], [196.00, 293.66, 349.23]] },
+      { id: 'chugoku', name: '中国地方', shortName: '中国', emoji: '🍑', color: '#F48FB1', musicLabel: '🌊 瀬戸内ブリーゼ・ポップス', viewBox: '96 262 108 62', baseBpm: 102,
+        chords: [[329.63, 392.00, 493.88], [261.63, 329.63, 392.00], [220.00, 277.18, 329.63], [246.94, 293.66, 369.99]] },
+      { id: 'shikoku', name: '四国地方', shortName: '四国', emoji: '🍊', color: '#FFE082', musicLabel: '💃 阿波おどり祝祭サンバ', viewBox: '128 322 92 56', baseBpm: 108,
+        chords: [[349.23, 440.00, 523.25], [293.66, 349.23, 440.00], [261.63, 329.63, 392.00], [392.00, 493.88, 587.33]] },
+      { id: 'kyushu_okinawa', name: '九州・沖縄', shortName: '九州・沖縄', emoji: '🌺', color: '#4DD0E1', musicLabel: '🥁 琉球アイランド・グルーヴ', viewBox: '16 305 120 106', baseBpm: 105,
+        chords: [[261.63, 329.63, 392.00], [220.00, 261.63, 329.63], [174.61, 220.00, 261.63], [196.00, 246.94, 329.63]] },
+      { id: 'all_japan', name: '全国制覇（2段階ズーム）', shortName: '全国', emoji: '🇯🇵', color: '#FFD54F', musicLabel: '👑 グランド・オーケストラ', viewBox: '12 10 545 402', baseBpm: 104,
+        chords: [[261.63, 329.63, 392.00, 493.88], [220.00, 261.63, 329.63, 392.00], [174.61, 220.00, 261.63, 349.23], [196.00, 246.94, 293.66, 392.00]] }
     ];
 
     const STAGES = [
-      { id: 1, title: 'Stage 1：都道府県名', desc: 'まずは県名と場所をリズムで覚えよう！', bpmOffset: 0, mode: 'name', rounds: 6 },
-      { id: 2, title: 'Stage 2：県庁所在地', desc: '県庁所在地の名前から都道府県をタッチ！', bpmOffset: 6, mode: 'capital', rounds: 6 },
-      { id: 3, title: 'Stage 3：特産品・名所', desc: '有名な食べ物や名所のヒントでタッチ！', bpmOffset: 12, mode: 'specialty', rounds: 7 },
-      { id: 4, title: 'Stage 4：ごちゃまぜミックス', desc: '県名・県庁・特産品が全部出る総仕上げ！', bpmOffset: 18, mode: 'mix', rounds: 8 }
+      { id: 1, title: 'Stage 1：都道府県名', desc: 'まずは県名と場所をゆったりリズムで覚えよう！', bpmOffset: 0, mode: 'name', rounds: 5 },
+      { id: 2, title: 'Stage 2：県庁所在地', desc: '県庁所在地の名前から都道府県をタッチ！', bpmOffset: 4, mode: 'capital', rounds: 5 },
+      { id: 3, title: 'Stage 3：特産品・名所', desc: '有名な食べ物や名所のヒントでタッチ！', bpmOffset: 8, mode: 'specialty', rounds: 6 },
+      { id: 4, title: 'Stage 4：ごちゃまぜミックス', desc: '県名・県庁・特産品が全部出る総仕上げ！', bpmOffset: 12, mode: 'mix', rounds: 6 }
     ];
 
     // =========================================================================
-    // 2. Web Audio API オリジナル楽曲＆効果音シンセサイザー（32曲バリエーション）
+    // 2. 本格ループ楽曲＆パーカッション・シンセサイザー（32曲バリエーション）
     // =========================================================================
-    class RhythmAudioEngine {
+    class BandMusicEngine {
       constructor() {
         this.ctx = null;
+        this.noiseBuffer = null;
       }
 
       ensureContext() {
         if (!this.ctx) {
           const AudioCtx = window.AudioContext || window.webkitAudioContext;
           this.ctx = new AudioCtx();
+          this.createNoiseBuffer();
         }
         if (this.ctx.state === 'suspended') {
           this.ctx.resume();
         }
       }
 
-      playTone(freq, duration, type = 'triangle', volume = 0.14, delay = 0) {
+      createNoiseBuffer() {
+        if (!this.ctx) return;
+        const length = this.ctx.sampleRate * 0.5;
+        const buffer = this.ctx.createBuffer(1, length, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < length; i++) {
+          data[i] = Math.random() * 2 - 1;
+        }
+        this.noiseBuffer = buffer;
+      }
+
+      playSynthNote(freq, duration, type = 'triangle', volume = 0.08, delay = 0) {
         this.ensureContext();
         const now = this.ctx.currentTime + delay;
         const osc = this.ctx.createOscillator();
@@ -424,7 +480,7 @@
         osc.frequency.setValueAtTime(freq, now);
 
         gain.gain.setValueAtTime(0.001, now);
-        gain.gain.exponentialRampToValueAtTime(volume, now + 0.015);
+        gain.gain.linearRampToValueAtTime(volume, now + 0.015);
         gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
 
         osc.connect(gain);
@@ -433,31 +489,17 @@
         osc.stop(now + duration + 0.02);
       }
 
-      playDrum(kind = 'kick', volume = 0.22) {
+      playKick(volume = 0.22) {
         this.ensureContext();
         const now = this.ctx.currentTime;
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(150, now);
+        osc.frequency.exponentialRampToValueAtTime(38, now + 0.13);
 
-        if (kind === 'kick') {
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(145, now);
-          osc.frequency.exponentialRampToValueAtTime(42, now + 0.12);
-          gain.gain.setValueAtTime(volume, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
-        } else if (kind === 'snare') {
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(240, now);
-          osc.frequency.exponentialRampToValueAtTime(90, now + 0.09);
-          gain.gain.setValueAtTime(volume * 0.85, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
-        } else {
-          // hihat / woodblock
-          osc.type = 'square';
-          osc.frequency.setValueAtTime(880, now);
-          gain.gain.setValueAtTime(volume * 0.35, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
-        }
+        gain.gain.setValueAtTime(volume, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
 
         osc.connect(gain);
         gain.connect(this.ctx.destination);
@@ -465,65 +507,128 @@
         osc.stop(now + 0.16);
       }
 
-      // 32ステージそれぞれ異なるフレーズを奏でる
-      playStageBeat(region, stageId, stepIndex, isCallNote = false) {
-        const scale = region.scale;
-        // ステージIDとステップに応じたメロディインデックス生成
-        const seed = (stageId * 7 + stepIndex * 3) % scale.length;
-        const bassNote = scale[0] * 0.5;
-        const melodyNote = scale[seed];
+      playSnare(volume = 0.14) {
+        this.ensureContext();
+        const now = this.ctx.currentTime;
 
-        // ドラムパターン（ステージごとにビート感が変化）
+        // トーン成分
+        const osc = this.ctx.createOscillator();
+        const oscGain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(210, now);
+        osc.frequency.exponentialRampToValueAtTime(85, now + 0.08);
+        oscGain.gain.setValueAtTime(volume * 0.7, now);
+        oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        osc.connect(oscGain);
+        oscGain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.1);
+
+        // ノイズスネア成分
+        if (this.noiseBuffer) {
+          const noise = this.ctx.createBufferSource();
+          noise.buffer = this.noiseBuffer;
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'highpass';
+          filter.frequency.setValueAtTime(1100, now);
+          const nGain = this.ctx.createGain();
+          nGain.gain.setValueAtTime(volume * 0.65, now);
+          nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+          noise.connect(filter);
+          filter.connect(nGain);
+          nGain.connect(this.ctx.destination);
+          noise.start(now);
+          noise.stop(now + 0.12);
+        }
+      }
+
+      playHiHat(volume = 0.06, open = false) {
+        this.ensureContext();
+        if (!this.noiseBuffer) return;
+        const now = this.ctx.currentTime;
+        const dur = open ? 0.12 : 0.04;
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = this.noiseBuffer;
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'highpass';
+        filter.frequency.setValueAtTime(5500, now);
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(volume, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        noise.start(now);
+        noise.stop(now + dur + 0.01);
+      }
+
+      // 32ステージ（8エリア×4ステージ）それぞれ異なる本格バッキング＆メロディ
+      playBarStep(region, stageId, barIndex, beatIndex, stepSec, isCallCue = false) {
+        const chord = region.chords[barIndex % region.chords.length];
+        const root = chord[0] * 0.5; // ベース音
+
+        // 1. ドラムグルーヴ（ステージごとに変化）
         if (stageId === 1) {
-          // マーチ風
-          if (stepIndex % 2 === 0) this.playDrum('kick', 0.22);
-          else this.playDrum('snare', 0.18);
+          if (beatIndex === 0 || beatIndex === 2) this.playKick(0.22);
+          if (beatIndex === 1 || beatIndex === 3) this.playSnare(0.13);
+          this.playHiHat(0.05, false);
         } else if (stageId === 2) {
-          // スキップ・軽快ビート
-          if (stepIndex === 0 || stepIndex === 3) this.playDrum('kick', 0.24);
-          else this.playDrum('hat', 0.18);
+          if (beatIndex === 0 || beatIndex === 2) this.playKick(0.22);
+          if (beatIndex === 2) this.playSnare(0.14);
+          this.playHiHat(0.06, beatIndex === 3);
+          // 8分裏ハイハットで軽快感を出す
+          this.playHiHat(0.035, false);
         } else if (stageId === 3) {
-          // お祭りサンバ風
-          this.playDrum(stepIndex % 2 === 0 ? 'kick' : 'snare', 0.22);
-          this.playDrum('hat', 0.15);
+          // サンバ＆お祭りビート
+          this.playKick(0.24);
+          if (beatIndex === 1 || beatIndex === 3) this.playSnare(0.15);
+          this.playHiHat(0.065, true);
         } else {
-          // クライマックス・ハイビート
-          this.playDrum('kick', 0.22);
-          if (stepIndex % 2 === 1) this.playDrum('snare', 0.2);
+          // クライマックス・ハイエナジー
+          this.playKick(0.24);
+          if (beatIndex === 1 || beatIndex === 3) this.playSnare(0.16);
+          this.playHiHat(0.07, beatIndex % 2 === 1);
         }
 
-        // ベースライン
-        if (stepIndex % 2 === 0) {
-          this.playTone(bassNote, 0.22, 'triangle', 0.12);
-        }
+        // 2. ベースライン
+        const bassFreq = beatIndex === 2 ? root * 1.5 : root;
+        this.playSynthNote(bassFreq, stepSec * 0.85, 'triangle', 0.13, 0);
 
-        // コール音がある拍はメロディを際立たせる
-        if (isCallNote) {
-          const pitchBoost = stageId === 4 ? 1.25 : 1.0;
-          this.playTone(melodyNote * pitchBoost, 0.2, region.wave, 0.16);
-        } else {
-          this.playTone(scale[(stepIndex + stageId) % scale.length], 0.12, 'sine', 0.06);
+        // 3. コード和音＆メロディライン（曲として聴き心地よく響かせる）
+        const chordWave = stageId === 4 ? 'sawtooth' : 'triangle';
+        chord.forEach((f, idx) => {
+          const offset = idx * (stepSec * 0.18);
+          this.playSynthNote(f, stepSec * 0.9, chordWave, 0.042, offset);
+        });
+
+        // ステージごとにメロディの歌い方を変える
+        const leadNote = chord[(beatIndex + stageId) % chord.length] * (stageId === 1 ? 1 : 2);
+        this.playSynthNote(leadNote, stepSec * 0.55, 'sine', 0.075, stepSec * 0.5);
+
+        // 4. 出題コール用のアクセント音（要所要所の出題時だけ鳴る）
+        if (isCallCue) {
+          this.playSynthNote(1046.5, 0.14, 'square', 0.11, 0);
         }
       }
 
       playJudgeSfx(type) {
         if (type === 'perfect') {
-          this.playTone(783.99, 0.09, 'triangle', 0.2, 0);
-          this.playTone(1046.50, 0.16, 'triangle', 0.22, 0.06);
+          this.playSynthNote(783.99, 0.08, 'triangle', 0.2, 0);
+          this.playSynthNote(1046.50, 0.16, 'triangle', 0.22, 0.06);
         } else if (type === 'good') {
-          this.playTone(659.25, 0.12, 'triangle', 0.18, 0);
+          this.playSynthNote(659.25, 0.12, 'triangle', 0.18, 0);
         } else {
-          this.playTone(155.56, 0.18, 'sawtooth', 0.18, 0);
+          this.playSynthNote(146.83, 0.18, 'sawtooth', 0.16, 0);
         }
       }
     }
 
-    const audio = new RhythmAudioEngine();
+    const music = new BandMusicEngine();
 
     // =========================================================================
-    // 3. ゲーム状態管理 & セーブデータ
+    // 3. ゲーム状態＆セーブデータ
     // =========================================================================
-    const SAVE_KEY = 'rhythm_japan_map_stars_v1';
+    const SAVE_KEY = 'rhythm_japan_map_v2_stars';
     let savedStars = {};
     try {
       savedStars = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}');
@@ -534,27 +639,26 @@
     let selectedRegionId = 'kanto';
     let selectedStageId = 1;
 
-    let gameState = {
+    let game = {
       active: false,
       region: null,
       stage: null,
-      bpm: 110,
-      stepMs: 500,
+      bpm: 104,
+      stepMs: 576,
       isPractice: true,
       roundIndex: 0,
-      totalRounds: 6,
+      totalRounds: 5,
       score: 0,
       combo: 0,
       maxCombo: 0,
       totalNotes: 0,
       hitNotes: 0,
       missedPrefs: new Map(),
-      // 現在のラウンド情報
-      currentPattern: [], // [{ beat: 0..3, kind: 'region'|'pref', targetId, label, subLabel, prefObj }]
-      phase: 'idle', // 'call' | 'response' | 'interval'
+      currentPattern: [],
+      phase: 'groove', // 'groove' | 'call' | 'response'
       phaseStartTime: 0,
-      userInputs: [], // [{ expectedIdx, hit, judge }]
-      currentZoomRegionId: null, // 全国モードで拡大中の地方ID
+      userInputs: [],
+      currentZoomRegionId: null,
       timers: []
     };
 
@@ -574,11 +678,12 @@
       beatDots: document.getElementById('beatDots'),
       turnBanner: document.getElementById('turnBanner'),
       skipPracticeBtn: document.getElementById('skipPracticeBtn'),
+      grooveMessage: document.getElementById('grooveMessage'),
       callSlots: document.getElementById('callSlots'),
       progressBar: document.getElementById('progressBar'),
-      mapSubHint: document.getElementById('mapSubHint'),
+      mapCaption: document.getElementById('mapCaption'),
       comboBadge: document.getElementById('comboBadge'),
-      mapBoard: document.getElementById('mapBoard'),
+      japanSvg: document.getElementById('japanSvg'),
       resultBadge: document.getElementById('resultBadge'),
       resultTitle: document.getElementById('resultTitle'),
       resultStars: document.getElementById('resultStars'),
@@ -593,7 +698,7 @@
     };
 
     // =========================================================================
-    // 4. 選択画面の描画
+    // 4. 選択画面描画
     // =========================================================================
     function updateTotalStars() {
       const total = Object.values(savedStars).reduce((a, b) => a + (Number(b) || 0), 0);
@@ -605,7 +710,7 @@
       el.regionGrid.innerHTML = '';
 
       REGIONS.forEach((reg) => {
-        const isSelected = reg.id === selectedRegionId;
+        const isSel = reg.id === selectedRegionId;
         let regStars = 0;
         STAGES.forEach((st) => {
           regStars += savedStars[`${reg.id}_${st.id}`] || 0;
@@ -613,36 +718,36 @@
 
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = `pop-btn p-2.5 rounded-2xl text-left flex items-center justify-between transition ${
-          isSelected ? 'ring-4 ring-[#FF5722] scale-[1.02]' : 'opacity-90 hover:opacity-100'
+        btn.className = `pop-btn p-2.5 rounded-2xl text-left flex items-center justify-between ${
+          isSel ? 'ring-4 ring-[#FF3D00] scale-[1.02]' : 'opacity-90 hover:opacity-100'
         }`;
         btn.style.backgroundColor = reg.color;
         btn.innerHTML = `
           <div>
             <div class="text-base leading-none mb-0.5">${reg.emoji}</div>
-            <div class="text-xs font-black text-[#263238] leading-tight">${reg.name}</div>
+            <div class="text-xs font-black text-[#22303C] leading-tight">${reg.name}</div>
           </div>
-          <div class="text-[11px] font-black bg-white/85 px-2 py-0.5 rounded-full border border-[#263238]">
+          <div class="text-[11px] font-black bg-white/90 px-2 py-0.5 rounded-full border border-[#22303C]">
             ⭐${regStars}/12
           </div>
         `;
         btn.addEventListener('click', () => {
           selectedRegionId = reg.id;
-          audio.playTone(reg.scale[0], 0.12, reg.wave, 0.14);
+          music.playSynthNote(reg.chords[0][0] * 2, 0.14, 'triangle', 0.14);
           renderSelectScreen();
         });
         el.regionGrid.appendChild(btn);
       });
 
-      const currentRegion = REGIONS.find((r) => r.id === selectedRegionId);
-      el.selectedRegionTitle.textContent = `${currentRegion.emoji} ${currentRegion.name}`;
-      el.selectedRegionMusicTag.textContent = currentRegion.musicLabel;
+      const currentReg = REGIONS.find((r) => r.id === selectedRegionId);
+      el.selectedRegionTitle.textContent = `${currentReg.emoji} ${currentReg.name}`;
+      el.selectedRegionMusicTag.textContent = currentReg.musicLabel;
 
       el.stageList.innerHTML = '';
       STAGES.forEach((st) => {
-        const starCount = savedStars[`${currentRegion.id}_${st.id}`] || 0;
+        const starCount = savedStars[`${currentReg.id}_${st.id}`] || 0;
         const starsText = '⭐'.repeat(starCount) + '☆'.repeat(3 - starCount);
-        const bpm = currentRegion.baseBpm + st.bpmOffset;
+        const bpm = currentReg.baseBpm + st.bpmOffset;
 
         const card = document.createElement('button');
         card.type = 'button';
@@ -650,206 +755,252 @@
         card.innerHTML = `
           <div>
             <div class="flex items-center gap-2">
-              <span class="font-black text-sm text-[#263238]">${st.title}</span>
-              <span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-[#ECEFF1] text-[#455A64]">BPM ${bpm}</span>
+              <span class="font-black text-sm text-[#22303C]">${st.title}</span>
+              <span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-[#ECEFF1] text-[#37474F]">BPM ${bpm}</span>
             </div>
-            <p class="text-[11px] font-bold text-[#607D8B] mt-0.5">${st.desc}</p>
+            <p class="text-[11px] font-bold text-[#546E7A] mt-0.5">${st.desc}</p>
           </div>
           <div class="text-right shrink-0">
             <div class="text-sm tracking-tighter">${starsText}</div>
             <div class="text-[11px] font-black text-[#E65100] mt-0.5">PLAY ▶</div>
           </div>
         `;
-        card.addEventListener('click', () => {
-          startStage(currentRegion.id, st.id);
-        });
+        card.addEventListener('click', () => startStage(currentReg.id, st.id));
         el.stageList.appendChild(card);
       });
     }
 
     // =========================================================================
-    // 5. 問題＆リズムパターン生成（多様性＋全国2段階ズーム対応）
+    // 5. リアルSVG日本地図の描画（地方ズーム＆全国2段階ズーム対応）
     // =========================================================================
-    function formatQuestionPrompt(pref, mode) {
-      let actualMode = mode;
-      if (mode === 'mix') {
-        const pool = ['name', 'capital', 'specialty'];
-        actualMode = pool[Math.floor(Math.random() * pool.length)];
-      }
-      if (actualMode === 'name') {
-        return { main: pref.name, sub: pref.kana };
-      }
-      if (actualMode === 'capital') {
-        return { main: pref.capital, sub: '県庁所在地' };
-      }
-      return { main: pref.specialty.split('・')[0], sub: '名産・名所' };
+    function createSvgEl(tag, attrs = {}) {
+      const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+      Object.entries(attrs).forEach(([k, v]) => node.setAttribute(k, String(v)));
+      return node;
     }
 
-    // リズムパターンのバリエーション（4拍の中のどこで叩くか）
-    const RHYTHM_SHAPES = [
-      [0, 1, 2],       // タン・タン・タン・（うん）
-      [0, 2, 3],       // タン・（うん）・タン・タン
-      [0, 1, 3],       // タン・タン・（うん）・タン
-      [0, 1, 2, 3]     // タン・タン・タン・タン（4連）
+    function renderRealJapanSvg(zoomRegionId = null) {
+      el.japanSvg.innerHTML = '';
+
+      // 1. 全国全体表示（全国モードの待機・地方選択時）
+      if (!zoomRegionId && game.region.id === 'all_japan') {
+        const allReg = REGIONS.find((r) => r.id === 'all_japan');
+        el.japanSvg.setAttribute('viewBox', allReg.viewBox);
+
+        // 全47県を薄色で背景描画
+        PREFECTURES.forEach((p) => {
+          const poly = createSvgEl('path', {
+            d: p.path,
+            fill: p.color,
+            opacity: '0.45',
+            stroke: '#455A64',
+            'stroke-width': '1.2',
+            'pointer-events': 'none'
+          });
+          el.japanSvg.appendChild(poly);
+        });
+
+        // 7地方のタッチエリアを描画
+        const regionBoxes = [
+          { id: 'hokkaido_tohoku', label: '北海道・東北', x: 435, y: 120, w: 115, h: 125, color: '#81D4FA' },
+          { id: 'kanto', label: '関東', x: 365, y: 250, w: 92, h: 82, color: '#FFAB91' },
+          { id: 'chubu', label: '中部', x: 260, y: 205, w: 105, h: 125, color: '#A5D6A7' },
+          { id: 'kinki', label: '近畿', x: 192, y: 272, w: 95, h: 88, color: '#CE93D8' },
+          { id: 'chugoku', label: '中国', x: 100, y: 268, w: 95, h: 52, color: '#F48FB1' },
+          { id: 'shikoku', label: '四国', x: 132, y: 326, w: 84, h: 48, color: '#FFE082' },
+          { id: 'kyushu_okinawa', label: '九州・沖縄', x: 20, y: 310, w: 110, h: 98, color: '#4DD0E1' }
+        ];
+
+        regionBoxes.forEach((rb) => {
+          const g = createSvgEl('g', {
+            class: 'pref-shape',
+            'data-tile-id': rb.id,
+            'data-tile-kind': 'region'
+          });
+          const rect = createSvgEl('rect', {
+            x: rb.x,
+            y: rb.y,
+            width: rb.w,
+            height: rb.h,
+            rx: 12,
+            fill: rb.color,
+            'fill-opacity': '0.72',
+            stroke: '#22303C',
+            'stroke-width': '2.5',
+            'data-tile-id': rb.id
+          });
+          const txt = createSvgEl('text', {
+            x: rb.x + rb.w / 2,
+            y: rb.y + rb.h / 2,
+            class: 'pref-label',
+            'font-size': '15'
+          });
+          txt.textContent = rb.label;
+
+          g.appendChild(rect);
+          g.appendChild(txt);
+          g.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            onMapTileTap(rb.id, 'region', rect, e.clientX, e.clientY);
+          });
+          el.japanSvg.appendChild(g);
+        });
+        return;
+      }
+
+      // 2. 地方ごとのリアル地図表示
+      const targetRegionId = zoomRegionId || game.region.id;
+      const reg = REGIONS.find((r) => r.id === targetRegionId);
+      el.japanSvg.setAttribute('viewBox', reg.viewBox);
+
+      // 周囲の他地方の県も薄く表示して地理的位置関係をわかりやすくする
+      PREFECTURES.filter((p) => p.region !== targetRegionId).forEach((p) => {
+        const bgPath = createSvgEl('path', {
+          d: p.path,
+          fill: '#ECEFF1',
+          stroke: '#90A4AE',
+          'stroke-width': '1.2',
+          opacity: '0.65',
+          'pointer-events': 'none'
+        });
+        el.japanSvg.appendChild(bgPath);
+      });
+
+      // 対象地方の都道府県をリアル地形パスで描画
+      const targetPrefs = PREFECTURES.filter((p) => p.region === targetRegionId);
+      targetPrefs.forEach((p) => {
+        const g = createSvgEl('g');
+        const pathEl = createSvgEl('path', {
+          d: p.path,
+          fill: p.color,
+          class: 'pref-shape',
+          'data-tile-id': p.id,
+          'data-tile-kind': 'pref'
+        });
+
+        // 練習パート中は常に県名を表示、本番パートでも「うっすら県名」または「クイズヒント」を表示して迷子を防ぐ
+        const labelText = createSvgEl('text', {
+          x: p.lx,
+          y: p.ly,
+          class: 'pref-label',
+          'font-size': targetPrefs.length >= 8 ? '11' : '13',
+          opacity: game.isPractice ? '1' : '0.82'
+        });
+        labelText.textContent = p.name;
+
+        pathEl.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          onMapTileTap(p.id, 'pref', pathEl, e.clientX, e.clientY);
+        });
+
+        g.appendChild(pathEl);
+        g.appendChild(labelText);
+        el.japanSvg.appendChild(g);
+      });
+    }
+
+    function highlightSvgTile(tileId) {
+      const node = el.japanSvg.querySelector(`[data-tile-id="${tileId}"]`);
+      if (!node) return;
+      node.classList.add('is-guide');
+      setTimeout(() => node.classList.remove('is-guide'), Math.min(360, game.stepMs * 0.7));
+    }
+
+    function spawnFloatingJudge(x, y, text, color) {
+      const div = document.createElement('div');
+      div.className = 'floating-judge';
+      div.style.left = `${x}px`;
+      div.style.top = `${y}px`;
+      div.style.color = color;
+      div.textContent = text;
+      document.body.appendChild(div);
+      setTimeout(() => div.remove(), 620);
+    }
+
+    // =========================================================================
+    // 6. 出題パターン生成（リズム天国風の「要所要所での出題」）
+    // =========================================================================
+    function getPromptText(pref, mode) {
+      let m = mode;
+      if (m === 'mix') {
+        const list = ['name', 'capital', 'specialty'];
+        m = list[Math.floor(Math.random() * list.length)];
+      }
+      if (m === 'name') return { main: `${pref.name}（${pref.kana}）`, sub: '都道府県' };
+      if (m === 'capital') return { main: pref.capital, sub: '県庁所在地' };
+      return { main: pref.specialty.split('・')[0], sub: '特産・名所' };
+    }
+
+    const CALL_PATTERNS = [
+      [0, 2],       // タン・（うん）・タン（ゆったり2連）
+      [0, 1, 2],    // タン・タン・タン（3連）
+      [1, 3]        // （うん）・タン・（うん）・タン（ハネるリズム）
     ];
 
-    function buildRoundPattern(region, stage, isPractice) {
-      // ステージごとに使用するリズムバリエーションを増やす
-      const maxShapeIdx = isPractice ? 1 : Math.min(RHYTHM_SHAPES.length, stage.id + 1);
-      let beats = RHYTHM_SHAPES[Math.floor(Math.random() * maxShapeIdx)];
-
-      // 全国モードの場合は必ず3音（「地方 → 都道府県 → 都道府県」）にする
+    function buildRoundCalls(region, stage, isPractice) {
       if (region.id === 'all_japan') {
-        beats = [0, 1, 2];
-        const targetReg = REGIONS.filter((r) => r.id !== 'all_japan')[Math.floor(Math.random() * 7)];
-        const regPrefs = PREFECTURES.filter((p) => p.region === targetReg.id);
+        const subRegs = REGIONS.filter((r) => r.id !== 'all_japan');
+        const chosenReg = subRegs[Math.floor(Math.random() * subRegs.length)];
+        const regPrefs = PREFECTURES.filter((p) => p.region === chosenReg.id);
         const p1 = regPrefs[Math.floor(Math.random() * regPrefs.length)];
         let p2 = regPrefs[Math.floor(Math.random() * regPrefs.length)];
         if (regPrefs.length > 1) {
-          while (p2.id === p1.id) {
-            p2 = regPrefs[Math.floor(Math.random() * regPrefs.length)];
-          }
+          while (p2.id === p1.id) p2 = regPrefs[Math.floor(Math.random() * regPrefs.length)];
         }
-        const q1 = formatQuestionPrompt(p1, stage.mode);
-        const q2 = formatQuestionPrompt(p2, stage.mode);
+        const q1 = getPromptText(p1, stage.mode);
+        const q2 = getPromptText(p2, stage.mode);
         return [
-          { beat: 0, kind: 'region', targetId: targetReg.id, main: targetReg.shortName, sub: 'まず地方！', regionObj: targetReg },
+          { beat: 0, kind: 'region', targetId: chosenReg.id, main: chosenReg.shortName, sub: 'まず地方', regionObj: chosenReg },
           { beat: 1, kind: 'pref', targetId: p1.id, main: q1.main, sub: q1.sub, prefObj: p1 },
           { beat: 2, kind: 'pref', targetId: p2.id, main: q2.main, sub: q2.sub, prefObj: p2 }
         ];
       }
 
-      // 通常地方モード：A・A・B や A・B・C などのコール生成
+      const poolIdx = isPractice ? 0 : Math.min(CALL_PATTERNS.length, Math.floor(stage.id / 2) + 2);
+      const beats = CALL_PATTERNS[Math.floor(Math.random() * poolIdx)];
       const regPrefs = PREFECTURES.filter((p) => p.region === region.id);
       const picked = [];
-      const repeatFirst = beats.length >= 3 && Math.random() < 0.45; // 「埼玉・埼玉・千葉！」パターン
+      const repeatFirst = beats.length >= 2 && Math.random() < 0.45;
 
-      beats.forEach((b, idx) => {
-        let pref;
+      beats.forEach((_, idx) => {
+        let p;
         if (idx === 1 && repeatFirst) {
-          pref = picked[0];
+          p = picked[0];
         } else {
-          pref = regPrefs[Math.floor(Math.random() * regPrefs.length)];
+          p = regPrefs[Math.floor(Math.random() * regPrefs.length)];
           if (picked.length > 0 && regPrefs.length > 1 && Math.random() < 0.7) {
-            while (pref.id === picked[picked.length - 1].id) {
-              pref = regPrefs[Math.floor(Math.random() * regPrefs.length)];
+            while (p.id === picked[picked.length - 1].id) {
+              p = regPrefs[Math.floor(Math.random() * regPrefs.length)];
             }
           }
         }
-        picked.push(pref);
+        picked.push(p);
       });
 
       return beats.map((b, idx) => {
-        const pref = picked[idx];
-        const q = formatQuestionPrompt(pref, stage.mode);
+        const q = getPromptText(picked[idx], stage.mode);
         return {
           beat: b,
           kind: 'pref',
-          targetId: pref.id,
+          targetId: picked[idx].id,
           main: q.main,
           sub: q.sub,
-          prefObj: pref
+          prefObj: picked[idx]
         };
       });
     }
 
     // =========================================================================
-    // 6. デフォルメ地図ボードの描画（地方拡大 / 全国Overview）
+    // 7. 曲の流れ＆出題シーケンス制御（イントロ余裕＋グルーヴ休憩＋出題）
     // =========================================================================
-    function renderOverviewJapanMap() {
-      el.mapBoard.style.gridTemplateColumns = 'repeat(4, minmax(0, 1fr))';
-      el.mapBoard.style.gridTemplateRows = 'repeat(4, minmax(0, 1fr))';
-      el.mapBoard.innerHTML = '';
-
-      REGIONS.filter((r) => r.id !== 'all_japan').forEach((reg) => {
-        const tile = document.createElement('button');
-        tile.type = 'button';
-        tile.className = 'map-tile';
-        tile.dataset.tileId = reg.id;
-        tile.dataset.tileKind = 'region';
-        tile.style.backgroundColor = reg.color;
-        tile.style.gridColumn = `${reg.gx} / span ${reg.gw}`;
-        tile.style.gridRow = `${reg.gy} / span ${reg.gh}`;
-        tile.innerHTML = `
-          <span class="text-lg leading-none">${reg.emoji}</span>
-          <span class="text-xs font-black text-[#263238] leading-tight mt-0.5">${reg.shortName}</span>
-        `;
-        tile.addEventListener('pointerdown', (e) => {
-          e.preventDefault();
-          handleTileTap(reg.id, 'region', tile);
-        });
-        el.mapBoard.appendChild(tile);
-      });
+    function clearTimers() {
+      game.timers.forEach((id) => clearTimeout(id));
+      game.timers = [];
     }
 
-    function renderRegionPrefMap(regionId) {
-      const reg = REGIONS.find((r) => r.id === regionId);
-      const prefs = PREFECTURES.filter((p) => p.region === regionId);
-
-      el.mapBoard.style.gridTemplateColumns = `repeat(${reg.cols}, minmax(0, 1fr))`;
-      el.mapBoard.style.gridTemplateRows = `repeat(${reg.rows}, minmax(0, 1fr))`;
-      el.mapBoard.innerHTML = '';
-
-      // 練習パート中は県名を表示、本番パートは白地図（シルエット＆位置記憶）にする
-      const showHintLabels = gameState.isPractice;
-
-      prefs.forEach((p) => {
-        const tile = document.createElement('button');
-        tile.type = 'button';
-        tile.className = 'map-tile';
-        tile.dataset.tileId = p.id;
-        tile.dataset.tileKind = 'pref';
-        tile.style.backgroundColor = p.color;
-        tile.style.gridColumn = `${p.gx} / span ${p.gw}`;
-        tile.style.gridRow = `${p.gy} / span ${p.gh}`;
-
-        if (showHintLabels) {
-          tile.innerHTML = `
-            <span class="text-xs sm:text-sm font-black text-[#263238] leading-tight">${p.name}</span>
-            <span class="text-[10px] font-bold text-[#37474F]">${p.kana}</span>
-          `;
-        } else {
-          tile.innerHTML = `
-            <span class="text-xs font-black text-[#263238]/35">？</span>
-          `;
-        }
-
-        tile.addEventListener('pointerdown', (e) => {
-          e.preventDefault();
-          handleTileTap(p.id, 'pref', tile);
-        });
-        el.mapBoard.appendChild(tile);
-      });
-    }
-
-    function flashGuideTile(targetId) {
-      const tile = el.mapBoard.querySelector(`[data-tile-id="${targetId}"]`);
-      if (!tile) return;
-      tile.classList.add('is-guide');
-      setTimeout(() => tile.classList.remove('is-guide'), Math.min(340, gameState.stepMs * 0.72));
-    }
-
-    function showPopupOnTile(tile, text, color) {
-      if (!tile) return;
-      const pop = document.createElement('div');
-      pop.className = 'judge-popup';
-      pop.style.color = color;
-      pop.textContent = text;
-      tile.appendChild(pop);
-      setTimeout(() => pop.remove(), 560);
-    }
-
-    // =========================================================================
-    // 7. ゲーム進行・リズムループ制御
-    // =========================================================================
-    function clearAllTimers() {
-      gameState.timers.forEach((id) => clearTimeout(id));
-      gameState.timers = [];
-    }
-
-    function scheduleTimer(fn, ms) {
+    function addTimer(fn, ms) {
       const id = setTimeout(fn, ms);
-      gameState.timers.push(id);
+      game.timers.push(id);
       return id;
     }
 
@@ -859,16 +1010,44 @@
       el.screenResult.classList.toggle('hidden', name !== 'result');
     }
 
+    function pulseBeat(beatIdx, isResponse) {
+      Array.from(el.beatDots.children).forEach((dot, i) => {
+        if (i === beatIdx) {
+          dot.style.backgroundColor = isResponse ? '#00E676' : '#FFE600';
+          dot.classList.remove('beat-pop');
+          void dot.offsetWidth;
+          dot.classList.add('beat-pop');
+        } else {
+          dot.style.backgroundColor = '#455A64';
+        }
+      });
+    }
+
+    function updatePhaseHeader() {
+      if (game.isPractice) {
+        el.playPhaseBadge.textContent = '🌟 れんしゅう（ガイドあり）';
+        el.playPhaseBadge.className = 'inline-block text-[11px] font-black px-2.5 py-0.5 rounded-full bg-[#FFE600] border border-[#22303C] mt-0.5';
+        el.skipPracticeBtn.classList.remove('hidden');
+        el.progressBar.style.width = '12%';
+      } else {
+        el.playPhaseBadge.textContent = `🔥 ほんばん（${game.roundIndex + 1} / ${game.totalRounds}）`;
+        el.playPhaseBadge.className = 'inline-block text-[11px] font-black px-2.5 py-0.5 rounded-full bg-[#FF7043] text-white border border-[#22303C] mt-0.5';
+        el.skipPracticeBtn.classList.add('hidden');
+        const pct = Math.round((game.roundIndex / game.totalRounds) * 100);
+        el.progressBar.style.width = `${pct}%`;
+      }
+    }
+
     function startStage(regionId, stageId) {
-      clearAllTimers();
-      audio.ensureContext();
+      clearTimers();
+      music.ensureContext();
 
       const region = REGIONS.find((r) => r.id === regionId);
       const stage = STAGES.find((s) => s.id === stageId);
       const bpm = region.baseBpm + stage.bpmOffset;
       const stepMs = Math.round(60000 / bpm);
 
-      gameState = {
+      game = {
         active: true,
         region,
         stage,
@@ -884,7 +1063,7 @@
         hitNotes: 0,
         missedPrefs: new Map(),
         currentPattern: [],
-        phase: 'idle',
+        phase: 'groove',
         phaseStartTime: 0,
         userInputs: [],
         currentZoomRegionId: null,
@@ -894,368 +1073,354 @@
       el.playHeaderTitle.textContent = `${region.shortName}・${stage.title}`;
       el.playScoreText.textContent = '0';
       el.comboBadge.textContent = 'COMBO 0';
-      updatePhaseUI();
-
+      renderRealJapanSvg(null);
+      updatePhaseHeader();
       showScreen('play');
-      startPracticePhase();
+
+      // スタート直後は2小節（8拍）の余裕グルーヴタイムからスタート！
+      runIntroGroove(2);
     }
 
-    function updatePhaseUI() {
-      if (gameState.isPractice) {
-        el.playPhaseBadge.textContent = '🌟 れんしゅう（ガイドあり）';
-        el.playPhaseBadge.className = 'inline-block text-[11px] font-black px-2.5 py-0.5 rounded-full bg-[#FFEB3B] border border-[#263238] mt-0.5';
-        el.skipPracticeBtn.classList.remove('hidden');
-        el.mapSubHint.textContent = '💡 光る場所を見て リズムを おぼえよう！';
-        el.progressBar.style.width = '15%';
-      } else {
-        el.playPhaseBadge.textContent = `🔥 ほんばん（${gameState.roundIndex + 1} / ${gameState.totalRounds}）`;
-        el.playPhaseBadge.className = 'inline-block text-[11px] font-black px-2.5 py-0.5 rounded-full bg-[#FF7043] text-white border border-[#263238] mt-0.5';
-        el.skipPracticeBtn.classList.add('hidden');
-        el.mapSubHint.textContent = '🔥 白地図モード！記憶をたよりに タッチ！';
-        const pct = Math.round(((gameState.roundIndex) / gameState.totalRounds) * 100);
-        el.progressBar.style.width = `${pct}%`;
+    // 曲のノリを味わう余裕小節（出題なしで音楽だけが気持ちよく鳴る）
+    function runIntroGroove(barsCount, onComplete) {
+      if (!game.active) return;
+      game.phase = 'groove';
+      el.grooveMessage.classList.remove('hidden');
+      el.callSlots.classList.add('hidden');
+      el.grooveMessage.textContent = '♪ 曲のグルーヴをきいて、リズムにのろう ♪';
+      el.turnBanner.textContent = '🎶 グルーヴタイム';
+      el.turnBanner.className = 'text-xs font-black px-2.5 py-0.5 rounded-full bg-[#80DEEA] text-[#102027]';
+
+      const totalSteps = barsCount * 4;
+      for (let s = 0; s < totalSteps; s++) {
+        const barIdx = Math.floor(s / 4);
+        const beatIdx = s % 4;
+        addTimer(() => {
+          if (!game.active) return;
+          pulseBeat(beatIdx, false);
+          music.playBarStep(game.region, game.stage.id, barIdx, beatIdx, game.stepMs / 1000, false);
+        }, s * game.stepMs);
       }
+
+      addTimer(() => {
+        if (!game.active) return;
+        if (onComplete) onComplete();
+        else runQuestionCycle();
+      }, totalSteps * game.stepMs);
     }
 
-    function startPracticePhase() {
-      gameState.isPractice = true;
-      gameState.roundIndex = 0;
-      updatePhaseUI();
-      runNextRound();
-    }
+    function runQuestionCycle() {
+      if (!game.active) return;
+      updatePhaseHeader();
 
-    function skipPracticeToMain() {
-      if (!gameState.active || !gameState.isPractice) return;
-      clearAllTimers();
-      audio.playTone(880, 0.14, 'triangle', 0.2);
-      gameState.isPractice = false;
-      gameState.roundIndex = 0;
-      updatePhaseUI();
-      runNextRound();
-    }
+      const pattern = buildRoundCalls(game.region, game.stage, game.isPractice);
+      game.currentPattern = pattern;
+      game.userInputs = pattern.map((_, idx) => ({ expectedIdx: idx, hit: false }));
 
-    function renderCallSlots(pattern) {
+      if (game.region.id === 'all_japan') {
+        game.currentZoomRegionId = null;
+        renderRealJapanSvg(null);
+      } else {
+        renderRealJapanSvg(game.region.id);
+      }
+
+      // コールスロット準備
+      el.grooveMessage.classList.add('hidden');
+      el.callSlots.classList.remove('hidden');
       el.callSlots.style.gridTemplateColumns = `repeat(${pattern.length}, minmax(0, 1fr))`;
       el.callSlots.innerHTML = '';
-
       pattern.forEach((item, idx) => {
-        const slot = document.createElement('div');
-        slot.id = `callSlot_${idx}`;
-        slot.className = 'rounded-xl bg-[#37474F] border-2 border-white/20 p-1.5 text-center flex flex-col justify-center transition-transform';
-        slot.innerHTML = `
+        const box = document.createElement('div');
+        box.id = `qSlot_${idx}`;
+        box.className = 'rounded-lg bg-[#37474F] border border-white/20 px-1.5 py-1 text-center flex flex-col justify-center';
+        box.innerHTML = `
           <div class="text-[10px] font-bold text-[#B0BEC5] leading-none">${item.sub}</div>
-          <div class="text-xs sm:text-sm font-black text-white leading-tight mt-0.5 truncate">${item.main}</div>
+          <div class="text-xs font-black text-white leading-tight mt-0.5 truncate">${item.main}</div>
         `;
-        el.callSlots.appendChild(slot);
+        el.callSlots.appendChild(box);
       });
-    }
 
-    function pulseBeatDot(beatIdx, isResponse) {
-      const dots = el.beatDots.children;
-      Array.from(dots).forEach((d, i) => {
-        if (i === beatIdx) {
-          d.style.backgroundColor = isResponse ? '#69F0AE' : '#FFCA28';
-          d.classList.remove('beat-pulse');
-          void d.offsetWidth;
-          d.classList.add('beat-pulse');
-        } else {
-          d.style.backgroundColor = '#546E7A';
-        }
-      });
-    }
-
-    function runNextRound() {
-      if (!gameState.active) return;
-      updatePhaseUI();
-
-      const pattern = buildRoundPattern(gameState.region, gameState.stage, gameState.isPractice);
-      gameState.currentPattern = pattern;
-      gameState.userInputs = pattern.map((_, idx) => ({ expectedIdx: idx, hit: false, judge: null }));
-
-      renderCallSlots(pattern);
-
-      // 地図の初期表示
-      if (gameState.region.id === 'all_japan') {
-        gameState.currentZoomRegionId = null;
-        renderOverviewJapanMap();
-      } else {
-        renderRegionPrefMap(gameState.region.id);
-      }
-
-      // ===== 1. お手本（コール）小節：4拍 =====
-      gameState.phase = 'call';
-      el.turnBanner.textContent = '👂 おてほんを きいてね！';
-      el.turnBanner.className = 'text-xs font-black px-2.5 py-0.5 rounded-full bg-[#FFCA28] text-[#263238]';
+      // 【小節1：4拍】コール（お手本出題）
+      game.phase = 'call';
+      el.turnBanner.textContent = '👂 コールをきいて！';
+      el.turnBanner.className = 'text-xs font-black px-2.5 py-0.5 rounded-full bg-[#FFE600] text-[#22303C]';
 
       for (let b = 0; b < 4; b++) {
-        scheduleTimer(() => {
-          if (!gameState.active) return;
-          pulseBeatDot(b, false);
-
+        addTimer(() => {
+          if (!game.active) return;
+          pulseBeat(b, false);
           const noteIdx = pattern.findIndex((p) => p.beat === b);
-          const hasNote = noteIdx !== -1;
-          audio.playStageBeat(gameState.region, gameState.stage.id, b, hasNote);
+          const hasCue = noteIdx !== -1;
+          music.playBarStep(game.region, game.stage.id, game.roundIndex, b, game.stepMs / 1000, hasCue);
 
-          if (hasNote) {
+          if (hasCue) {
             const note = pattern[noteIdx];
-            const slot = document.getElementById(`callSlot_${noteIdx}`);
+            const slot = document.getElementById(`qSlot_${noteIdx}`);
             if (slot) {
               slot.style.backgroundColor = '#FF7043';
-              slot.style.borderColor = '#FFEB3B';
-              slot.classList.add('scale-105');
+              slot.style.borderColor = '#FFE600';
             }
 
-            // 全国モードの1音目は地方を光らせ、2音目からその地方へズームしてガイド表示
-            if (gameState.region.id === 'all_japan') {
+            if (game.region.id === 'all_japan') {
               if (note.kind === 'region') {
-                flashGuideTile(note.targetId);
+                highlightSvgTile(note.targetId);
               } else {
-                if (gameState.currentZoomRegionId !== note.prefObj.region) {
-                  gameState.currentZoomRegionId = note.prefObj.region;
-                  renderRegionPrefMap(note.prefObj.region);
+                if (game.currentZoomRegionId !== note.prefObj.region) {
+                  game.currentZoomRegionId = note.prefObj.region;
+                  renderRealJapanSvg(note.prefObj.region);
                 }
-                if (gameState.isPractice) flashGuideTile(note.targetId);
+                if (game.isPractice) highlightSvgTile(note.targetId);
               }
-            } else if (gameState.isPractice) {
-              flashGuideTile(note.targetId);
+            } else if (game.isPractice) {
+              highlightSvgTile(note.targetId);
             }
           }
-        }, b * gameState.stepMs);
+        }, b * game.stepMs);
       }
 
-      // ===== 2. プレイヤー回答（レスポンス）小節：4拍 =====
-      const responseStartMs = 4 * gameState.stepMs;
-      scheduleTimer(() => {
-        if (!gameState.active) return;
-        gameState.phase = 'response';
-        gameState.phaseStartTime = performance.now();
+      // 【小節2：4拍】レスポンス（プレイヤーが地図をタッチ）
+      const respStartMs = 4 * game.stepMs;
+      addTimer(() => {
+        if (!game.active) return;
+        game.phase = 'response';
+        game.phaseStartTime = performance.now();
+        el.turnBanner.textContent = '👆 リズムでタッチ！';
+        el.turnBanner.className = 'text-xs font-black px-2.5 py-0.5 rounded-full bg-[#00E676] text-[#22303C]';
 
-        el.turnBanner.textContent = '👆 おなじリズムで タッチ！';
-        el.turnBanner.className = 'text-xs font-black px-2.5 py-0.5 rounded-full bg-[#69F0AE] text-[#263238]';
-
-        // 全国モードなら再び日本全体図に戻してスタンバイ
-        if (gameState.region.id === 'all_japan') {
-          gameState.currentZoomRegionId = null;
-          renderOverviewJapanMap();
+        if (game.region.id === 'all_japan') {
+          game.currentZoomRegionId = null;
+          renderRealJapanSvg(null);
         }
 
-        // スロット色をリセット
         pattern.forEach((_, idx) => {
-          const slot = document.getElementById(`callSlot_${idx}`);
+          const slot = document.getElementById(`qSlot_${idx}`);
           if (slot) {
             slot.style.backgroundColor = '#37474F';
-            slot.style.borderColor = 'rgba(255,255,255,0.25)';
-            slot.classList.remove('scale-105');
+            slot.style.borderColor = 'rgba(255,255,255,0.2)';
           }
         });
 
         for (let b = 0; b < 4; b++) {
-          scheduleTimer(() => {
-            if (!gameState.active) return;
-            pulseBeatDot(b, true);
-            audio.playStageBeat(gameState.region, gameState.stage.id, b, false);
+          addTimer(() => {
+            if (!game.active) return;
+            pulseBeat(b, true);
+            music.playBarStep(game.region, game.stage.id, game.roundIndex + 1, b, game.stepMs / 1000, false);
 
-            // 練習パートなら回答タイミングでもガイドを光らせる
-            if (gameState.isPractice) {
+            if (game.isPractice) {
               const noteIdx = pattern.findIndex((p) => p.beat === b);
               if (noteIdx !== -1) {
                 const note = pattern[noteIdx];
-                if (gameState.region.id === 'all_japan' && note.kind === 'pref' && gameState.currentZoomRegionId !== note.prefObj.region) {
-                  gameState.currentZoomRegionId = note.prefObj.region;
-                  renderRegionPrefMap(note.prefObj.region);
+                if (game.region.id === 'all_japan' && note.kind === 'pref' && game.currentZoomRegionId !== note.prefObj.region) {
+                  game.currentZoomRegionId = note.prefObj.region;
+                  renderRealJapanSvg(note.prefObj.region);
                 }
-                flashGuideTile(note.targetId);
+                highlightSvgTile(note.targetId);
               }
             }
-          }, b * gameState.stepMs);
+          }, b * game.stepMs);
         }
-      }, responseStartMs);
+      }, respStartMs);
 
-      // ===== 3. ラウンド終了判定（8拍目＋少し猶予） =====
-      const roundEndMs = 8 * gameState.stepMs + Math.round(gameState.stepMs * 0.45);
-      scheduleTimer(() => {
-        if (!gameState.active) return;
-        finalizeRound();
-      }, roundEndMs);
+      // 【小節3：4拍】息継ぎ・グルーヴ休憩小節（出題なしで次へつなぐ余白）
+      const restStartMs = 8 * game.stepMs;
+      addTimer(() => {
+        if (!game.active) return;
+        evaluateRound();
+        game.phase = 'groove';
+        el.turnBanner.textContent = '♪ ひとやすみ・ノリキープ';
+        el.turnBanner.className = 'text-xs font-black px-2.5 py-0.5 rounded-full bg-[#80DEEA] text-[#102027]';
+
+        for (let b = 0; b < 4; b++) {
+          addTimer(() => {
+            if (!game.active) return;
+            pulseBeat(b, false);
+            music.playBarStep(game.region, game.stage.id, game.roundIndex + 2, b, game.stepMs / 1000, false);
+          }, b * game.stepMs);
+        }
+      }, restStartMs);
+
+      // 次のサイクルへ進行
+      const cycleEndMs = 12 * game.stepMs;
+      addTimer(() => {
+        if (!game.active) return;
+        advanceAfterRound();
+      }, cycleEndMs);
     }
 
-    function handleTileTap(tileId, tileKind, tileEl) {
-      if (!gameState.active || gameState.phase !== 'response') return;
+    function onMapTileTap(tileId, tileKind, svgNode, clientX, clientY) {
+      if (!game.active || game.phase !== 'response') return;
 
-      const nextIdx = gameState.userInputs.findIndex((u) => !u.hit);
+      const nextIdx = game.userInputs.findIndex((u) => !u.hit);
       if (nextIdx === -1) return;
 
-      const expected = gameState.currentPattern[nextIdx];
-      const elapsed = performance.now() - gameState.phaseStartTime;
-      const expectedTime = expected.beat * gameState.stepMs;
+      const expected = game.currentPattern[nextIdx];
+      const elapsed = performance.now() - game.phaseStartTime;
+      const expectedTime = expected.beat * game.stepMs;
       const diff = Math.abs(elapsed - expectedTime);
 
-      const isCorrectTarget = expected.targetId === tileId && expected.kind === tileKind;
+      const isCorrect = expected.targetId === tileId && expected.kind === tileKind;
 
-      if (isCorrectTarget) {
-        const isPerfect = diff <= gameState.stepMs * 0.42;
-        const judge = isPerfect ? 'perfect' : 'good';
-        gameState.userInputs[nextIdx] = { expectedIdx: nextIdx, hit: true, judge };
+      if (isCorrect) {
+        const isPerfect = diff <= game.stepMs * 0.55;
+        game.userInputs[nextIdx] = { expectedIdx: nextIdx, hit: true };
+        music.playJudgeSfx(isPerfect ? 'perfect' : 'good');
 
-        audio.playJudgeSfx(judge);
-        tileEl.classList.add(isPerfect ? 'is-hit-perfect' : 'is-hit-good');
-        setTimeout(() => tileEl.classList.remove('is-hit-perfect', 'is-hit-good'), 220);
-        showPopupOnTile(tileEl, isPerfect ? 'PERFECT!' : 'GOOD!', isPerfect ? '#00C853' : '#0288D1');
+        svgNode.classList.add(isPerfect ? 'is-hit-perfect' : 'is-hit-good');
+        setTimeout(() => svgNode.classList.remove('is-hit-perfect', 'is-hit-good'), 240);
+        spawnFloatingJudge(clientX, clientY, isPerfect ? 'PERFECT!' : 'GOOD!', isPerfect ? '#00C853' : '#0288D1');
 
-        const slot = document.getElementById(`callSlot_${nextIdx}`);
+        const slot = document.getElementById(`qSlot_${nextIdx}`);
         if (slot) {
           slot.style.backgroundColor = '#2E7D32';
-          slot.style.borderColor = '#69F0AE';
+          slot.style.borderColor = '#00E676';
         }
 
-        if (!gameState.isPractice) {
-          gameState.hitNotes++;
-          gameState.combo++;
-          gameState.maxCombo = Math.max(gameState.maxCombo, gameState.combo);
-          const pts = (isPerfect ? 150 : 100) + gameState.combo * 10;
-          gameState.score += pts;
-          el.playScoreText.textContent = String(gameState.score);
-          el.comboBadge.textContent = `COMBO ${gameState.combo}`;
+        if (!game.isPractice) {
+          game.hitNotes++;
+          game.combo++;
+          game.maxCombo = Math.max(game.maxCombo, game.combo);
+          game.score += (isPerfect ? 150 : 100) + game.combo * 10;
+          el.playScoreText.textContent = String(game.score);
+          el.comboBadge.textContent = `COMBO ${game.combo}`;
         }
 
-        // 全国モードで地方をタップした直後なら、即座にその地方の都道府県マップへズーム！
-        if (gameState.region.id === 'all_japan' && tileKind === 'region') {
+        // 全国モードで地方をタップしたら即座にその地方のリアル地図へズーム！
+        if (game.region.id === 'all_japan' && tileKind === 'region') {
           setTimeout(() => {
-            if (gameState.active && gameState.phase === 'response') {
-              gameState.currentZoomRegionId = tileId;
-              renderRegionPrefMap(tileId);
+            if (game.active && game.phase === 'response') {
+              game.currentZoomRegionId = tileId;
+              renderRealJapanSvg(tileId);
             }
           }, 110);
         }
       } else {
-        // 間違いタップ
-        audio.playJudgeSfx('miss');
-        tileEl.classList.add('is-hit-miss');
-        setTimeout(() => tileEl.classList.remove('is-hit-miss'), 260);
-        showPopupOnTile(tileEl, 'おしい！', '#D50000');
+        music.playJudgeSfx('miss');
+        svgNode.classList.add('is-hit-miss');
+        setTimeout(() => svgNode.classList.remove('is-hit-miss'), 260);
+        spawnFloatingJudge(clientX, clientY, 'ちがうよ〜', '#D50000');
 
-        if (!gameState.isPractice) {
-          gameState.combo = 0;
+        if (!game.isPractice) {
+          game.combo = 0;
           el.comboBadge.textContent = 'COMBO 0';
           if (expected.prefObj) {
-            gameState.missedPrefs.set(expected.prefObj.id, expected.prefObj);
+            game.missedPrefs.set(expected.prefObj.id, expected.prefObj);
           }
         }
       }
     }
 
-    function finalizeRound() {
-      gameState.phase = 'interval';
-
-      if (!gameState.isPractice) {
-        gameState.totalNotes += gameState.currentPattern.length;
-        gameState.userInputs.forEach((u, idx) => {
-          if (!u.hit) {
-            gameState.combo = 0;
-            el.comboBadge.textContent = 'COMBO 0';
-            const exp = gameState.currentPattern[idx];
-            if (exp && exp.prefObj) {
-              gameState.missedPrefs.set(exp.prefObj.id, exp.prefObj);
-            }
+    function evaluateRound() {
+      if (game.isPractice) return;
+      game.totalNotes += game.currentPattern.length;
+      game.userInputs.forEach((u, idx) => {
+        if (!u.hit) {
+          game.combo = 0;
+          el.comboBadge.textContent = 'COMBO 0';
+          const exp = game.currentPattern[idx];
+          if (exp && exp.prefObj) {
+            game.missedPrefs.set(exp.prefObj.id, exp.prefObj);
           }
-        });
-      }
+        }
+      });
+    }
 
-      if (gameState.isPractice) {
-        // 練習は2ラウンド行ったら自動的に本番パートへ
-        gameState.roundIndex++;
-        if (gameState.roundIndex >= 2) {
-          el.turnBanner.textContent = '🔥 ここから ほんばん！';
-          el.turnBanner.className = 'text-xs font-black px-2.5 py-0.5 rounded-full bg-[#FF5252] text-white';
-          audio.playTone(523.25, 0.12, 'square', 0.18, 0);
-          audio.playTone(659.25, 0.12, 'square', 0.18, 0.12);
-          audio.playTone(783.99, 0.22, 'square', 0.2, 0.24);
-
-          scheduleTimer(() => {
-            gameState.isPractice = false;
-            gameState.roundIndex = 0;
-            runNextRound();
-          }, 900);
+    function advanceAfterRound() {
+      if (game.isPractice) {
+        game.roundIndex++;
+        if (game.roundIndex >= 2) {
+          game.isPractice = false;
+          game.roundIndex = 0;
+          updatePhaseHeader();
+          // 練習から本番へ切り替わるときも1小節グルーヴで呼吸を整える
+          runIntroGroove(1, () => runQuestionCycle());
         } else {
-          scheduleTimer(() => runNextRound(), 350);
+          runQuestionCycle();
         }
         return;
       }
 
-      // 本番パート進行
-      gameState.roundIndex++;
-      if (gameState.roundIndex >= gameState.totalRounds) {
+      game.roundIndex++;
+      if (game.roundIndex >= game.totalRounds) {
         el.progressBar.style.width = '100%';
-        scheduleTimer(() => finishStage(), 450);
+        finishStage();
       } else {
-        scheduleTimer(() => runNextRound(), 350);
+        runQuestionCycle();
       }
+    }
+
+    function skipPracticeToMain() {
+      if (!game.active || !game.isPractice) return;
+      clearTimers();
+      music.playSynthNote(880, 0.14, 'triangle', 0.18);
+      game.isPractice = false;
+      game.roundIndex = 0;
+      updatePhaseHeader();
+      runIntroGroove(1, () => runQuestionCycle());
     }
 
     // =========================================================================
     // 8. リザルト画面
     // =========================================================================
     function finishStage() {
-      gameState.active = false;
-      clearAllTimers();
+      game.active = false;
+      clearTimers();
 
-      const accuracy = gameState.totalNotes > 0
-        ? Math.round((gameState.hitNotes / gameState.totalNotes) * 100)
+      const accuracy = game.totalNotes > 0
+        ? Math.round((game.hitNotes / game.totalNotes) * 100)
         : 100;
 
       let stars = 1;
-      let title = 'ナイスチャレンジ！';
-      if (accuracy >= 90) {
+      let title = 'ナイスグルーヴ！';
+      if (accuracy >= 85) {
         stars = 3;
         title = 'かんぺき！日本地図マスター！';
-      } else if (accuracy >= 65) {
+      } else if (accuracy >= 60) {
         stars = 2;
         title = 'すごい！リズムにのってきたね！';
       }
 
-      const key = `${gameState.region.id}_${gameState.stage.id}`;
-      const prevStars = savedStars[key] || 0;
-      if (stars > prevStars) {
+      const key = `${game.region.id}_${game.stage.id}`;
+      const prev = savedStars[key] || 0;
+      if (stars > prev) {
         savedStars[key] = stars;
         try {
           localStorage.setItem(SAVE_KEY, JSON.stringify(savedStars));
         } catch (e) {}
       }
 
-      el.resultBadge.textContent = `${gameState.region.shortName}・Stage ${gameState.stage.id} CLEAR!`;
+      el.resultBadge.textContent = `${game.region.shortName}・Stage ${game.stage.id} CLEAR!`;
       el.resultTitle.textContent = title;
       el.resultStars.textContent = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
-      el.resScore.textContent = String(gameState.score);
+      el.resScore.textContent = String(game.score);
       el.resAccuracy.textContent = `${accuracy}%`;
-      el.resMaxCombo.textContent = String(gameState.maxCombo);
+      el.resMaxCombo.textContent = String(game.maxCombo);
 
-      if (gameState.missedPrefs.size > 0) {
+      if (game.missedPrefs.size > 0) {
         el.reviewBox.classList.remove('hidden');
         el.reviewList.innerHTML = '';
-        gameState.missedPrefs.forEach((p) => {
-          const item = document.createElement('div');
-          item.textContent = `・${p.name}（${p.kana}）／県庁：${p.capital}／${p.specialty}`;
-          el.reviewList.appendChild(item);
+        game.missedPrefs.forEach((p) => {
+          const div = document.createElement('div');
+          div.textContent = `・${p.name}（${p.kana}）／県庁：${p.capital}／${p.specialty}`;
+          el.reviewList.appendChild(div);
         });
       } else {
         el.reviewBox.classList.add('hidden');
       }
 
-      // ファンファーレ再生
-      audio.playTone(523.25, 0.14, 'triangle', 0.2, 0);
-      audio.playTone(659.25, 0.14, 'triangle', 0.2, 0.12);
-      audio.playTone(783.99, 0.14, 'triangle', 0.2, 0.24);
-      audio.playTone(1046.50, 0.35, 'triangle', 0.24, 0.36);
+      music.playSynthNote(523.25, 0.14, 'triangle', 0.18, 0);
+      music.playSynthNote(659.25, 0.14, 'triangle', 0.18, 0.12);
+      music.playSynthNote(783.99, 0.14, 'triangle', 0.18, 0.24);
+      music.playSynthNote(1046.50, 0.35, 'triangle', 0.22, 0.36);
 
       showScreen('result');
     }
 
     // =========================================================================
-    // 9. イベントリスナー登録
+    // 9. イベントリスナー
     // =========================================================================
     el.quitGameBtn.addEventListener('click', () => {
-      gameState.active = false;
-      clearAllTimers();
+      game.active = false;
+      clearTimers();
       renderSelectScreen();
       showScreen('select');
     });
@@ -1263,12 +1428,12 @@
     el.skipPracticeBtn.addEventListener('click', skipPracticeToMain);
 
     el.retryStageBtn.addEventListener('click', () => {
-      startStage(gameState.region.id, gameState.stage.id);
+      startStage(game.region.id, game.stage.id);
     });
 
     el.nextStageBtn.addEventListener('click', () => {
-      const nextId = gameState.stage.id < 4 ? gameState.stage.id + 1 : 1;
-      startStage(gameState.region.id, nextId);
+      const nextId = game.stage.id < 4 ? game.stage.id + 1 : 1;
+      startStage(game.region.id, nextId);
     });
 
     el.backToSelectBtn.addEventListener('click', () => {
@@ -1276,7 +1441,6 @@
       showScreen('select');
     });
 
-    // 初期表示
     renderSelectScreen();
   </script>
 </body>
