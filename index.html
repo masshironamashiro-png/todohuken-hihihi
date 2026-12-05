@@ -88,12 +88,31 @@
       dominant-baseline: central;
       paint-order: stroke;
       stroke: #FFFFFF;
-      stroke-width: 3.5px;
+      stroke-width: 3px;
       stroke-linejoin: round;
     }
 
+    .beat-circle {
+      width: 22px;
+      height: 22px;
+      border-radius: 9999px;
+      border: 2.5px solid rgba(255, 255, 255, 0.55);
+      background-color: #455A64;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-weight: 900;
+      color: #102027;
+      transition: transform 0.12s ease, background-color 0.12s ease;
+    }
+
+    .beat-circle.is-target-beat {
+      box-shadow: 0 0 0 2px #FF7043;
+    }
+
     @keyframes beatPop {
-      0% { transform: scale(1.35); }
+      0% { transform: scale(1.38); }
       100% { transform: scale(1); }
     }
 
@@ -110,7 +129,7 @@
       position: fixed;
       pointer-events: none;
       font-weight: 900;
-      font-size: 16px;
+      font-size: 17px;
       white-space: nowrap;
       text-shadow: 0 2px 0 #FFFFFF, 0 -2px 0 #FFFFFF, 2px 0 0 #FFFFFF, -2px 0 0 #FFFFFF;
       animation: floatScore 0.6s ease-out forwards;
@@ -124,7 +143,7 @@
     <section id="screenSelect" class="space-y-3 my-auto">
       <header class="pop-card p-4 bg-gradient-to-r from-[#FF7043] via-[#FFB300] to-[#29B6F6] text-white text-center">
         <div class="inline-block bg-[#22303C] text-[#FFE600] text-[11px] font-black px-3 py-0.5 rounded-full mb-1">
-          🎶 全32曲・リアル日本地図リズムゲーム
+          🎶 全32曲・完全別楽曲＆リアル日本地図リズム
         </div>
         <h1 class="text-2xl font-black tracking-wide drop-shadow-[0_2px_0_#22303C]">
           リズムで日本地図！<br />都道府県ビート
@@ -156,7 +175,7 @@
             <h3 id="selectedRegionTitle" class="text-lg font-black text-[#E65100]">関東地方</h3>
           </div>
           <span id="selectedRegionMusicTag" class="text-[11px] font-black px-2.5 py-1 rounded-xl bg-[#E1F5FE] border-2 border-[#22303C] text-[#01579B]">
-            🎹 シティ・グルーヴ
+            🎹 全4曲それぞれ別の楽曲
           </span>
         </div>
         <div id="stageList" class="grid grid-cols-1 gap-2"></div>
@@ -188,15 +207,15 @@
         </div>
       </div>
 
-      <!-- 楽曲ビート＆コールボード -->
+      <!-- 楽曲ビート＆大型出題ボード -->
       <div class="pop-card p-3 bg-[#1E2A38] text-white space-y-2">
         <div class="flex items-center justify-between gap-2">
-          <!-- 4拍ビートインジケーター -->
+          <!-- 4拍ビート円（採点タイミングと完全連動） -->
           <div class="flex items-center gap-1.5" id="beatDots">
-            <span class="w-3.5 h-3.5 rounded-full bg-[#455A64] border border-white/30"></span>
-            <span class="w-3.5 h-3.5 rounded-full bg-[#455A64] border border-white/30"></span>
-            <span class="w-3.5 h-3.5 rounded-full bg-[#455A64] border border-white/30"></span>
-            <span class="w-3.5 h-3.5 rounded-full bg-[#455A64] border border-white/30"></span>
+            <span class="beat-circle" data-beat="0">1</span>
+            <span class="beat-circle" data-beat="1">2</span>
+            <span class="beat-circle" data-beat="2">3</span>
+            <span class="beat-circle" data-beat="3">4</span>
           </div>
 
           <div class="flex items-center gap-1.5">
@@ -213,12 +232,12 @@
           </div>
         </div>
 
-        <!-- コール表示エリア（出題がない小節は「♪ グルーヴタイム ♪」を表示） -->
-        <div id="callArea" class="min-h-[58px] rounded-xl bg-[#2B3B4E] border border-white/15 p-2 flex items-center justify-center">
-          <div id="grooveMessage" class="text-sm font-black text-[#80DEEA] tracking-wide">
-            ♪ イントロ・グルーヴタイム：曲のリズムを感じよう ♪
+        <!-- 大型出題表示エリア -->
+        <div id="callArea" class="min-h-[76px] rounded-xl bg-[#2B3B4E] border-2 border-white/20 p-2 flex items-center justify-center">
+          <div id="grooveMessage" class="text-base font-black text-[#80DEEA] tracking-wide text-center">
+            ♪ イントロ・グルーヴタイム：曲のノリを感じよう ♪
           </div>
-          <div id="callSlots" class="hidden w-full grid grid-cols-3 gap-1.5"></div>
+          <div id="callSlots" class="hidden w-full grid grid-cols-3 gap-2"></div>
         </div>
 
         <!-- ステージ進行バー -->
@@ -228,10 +247,10 @@
       </div>
 
       <!-- リアル日本地図（SVG）エリア -->
-      <div class="pop-card p-2 flex-1 flex flex-col justify-between bg-[#CBEBFF] min-h-[350px] relative">
+      <div class="pop-card p-2 flex-1 flex flex-col justify-between bg-[#CBEBFF] min-h-[340px] relative">
         <div class="flex items-center justify-between px-1 mb-1">
           <span id="mapCaption" class="text-[11px] font-black text-[#01579B]">
-            🗺️ リアル日本地図（タップして回答）
+            🗺️ リアル日本地図（丸い拍のタイミングでタッチ）
           </span>
           <span id="comboBadge" class="text-xs font-black text-[#E65100]">
             COMBO 0
@@ -239,7 +258,7 @@
         </div>
 
         <div id="svgMapWrapper" class="flex-1 w-full bg-[#DDF2FF] rounded-2xl border-2 border-[#22303C]/20 overflow-hidden flex items-center justify-center relative">
-          <svg id="japanSvg" viewBox="0 0 600 420" class="w-full h-full max-h-[390px]"></svg>
+          <svg id="japanSvg" viewBox="0 0 600 420" class="w-full h-full max-h-[385px]"></svg>
         </div>
       </div>
     </section>
@@ -414,36 +433,170 @@
         path: 'M 24,382 L 54,380 L 52,404 L 22,404 Z', lx: 38, ly: 393 }
     ];
 
+    // 音名→周波数変換ヘルパー（MIDIノート番号）
+    const NOTE_MAP = {
+      C3: 130.81, D3: 146.83, Eb3: 155.56, E3: 164.81, F3: 174.61, Fs3: 185.00, G3: 196.00, Ab3: 207.65, A3: 220.00, Bb3: 233.08, B3: 246.94,
+      C4: 261.63, D4: 293.66, Eb4: 311.13, E4: 329.63, F4: 349.23, Fs4: 369.99, G4: 392.00, Ab4: 415.30, A4: 440.00, Bb4: 466.16, B4: 493.88,
+      C5: 523.25, D5: 587.33, Eb5: 622.25, E5: 659.25, F5: 698.46, Fs5: 739.99, G5: 783.99, Ab5: 830.61, A5: 880.00, Bb5: 932.33, B5: 987.77,
+      C6: 1046.50, '-': null
+    };
+
+    // =========================================================================
+    // 2. 全32ステージ完全独立の楽曲ライブラリ（8エリア × 4ステージ = 32曲）
+    //    ※パブリックドメイン名曲モチーフアレンジ＆完全別進行のオリジナル楽曲
+    // =========================================================================
+    const SONG_LIBRARY = {
+      // --- 北海道・東北（4曲） ---
+      hokkaido_tohoku: {
+        1: { title: '雪原の歓喜（交響曲第9番モチーフ）', bpm: 98, drum: 'march', wave: 'triangle',
+          melody: ['E4','E4','F4','G4', 'G4','F4','E4','D4', 'C4','C4','D4','E4', 'E4','D4','D4','-'],
+          bass:   ['C3','-','G3','-', 'C3','-','G3','-', 'F3','-','C4','-', 'G3','-','G3','-'] },
+        2: { title: '北国のそよかぜワルツ', bpm: 104, drum: 'waltz', wave: 'sine',
+          melody: ['G4','E5','D5', 'C5','A4','G4', 'F4','D5','C5', 'B4','G4','-'],
+          bass:   ['C3','G3','G3', 'A3','E4','E4', 'F3','C4','C4', 'G3','D4','G3'] },
+        3: { title: 'ねぶたと白銀のファンファーレ', bpm: 112, drum: 'festival', wave: 'square',
+          melody: ['C5','-','G4','E5', 'D5','C5','A4','G4', 'F4','A4','C5','D5', 'E5','-','C5','-'],
+          bass:   ['C3','G3','C3','G3', 'A3','E4','A3','E4', 'F3','C4','F3','C4', 'G3','D4','G3','C3'] },
+        4: { title: 'オーロラ・エクスプレス', bpm: 120, drum: 'upbeat', wave: 'sawtooth',
+          melody: ['E5','D5','C5','G4', 'A4','C5','E5','D5', 'F5','E5','D5','C5', 'B4','D5','G5','-'],
+          bass:   ['C3','C4','G3','C4', 'A3','A4','E4','A4', 'F3','F4','C4','F4', 'G3','G4','D4','G3'] }
+      },
+
+      // --- 関東地方（4曲） ---
+      kanto: {
+        1: { title: '東京・朝焼けのストロール', bpm: 102, drum: 'march', wave: 'triangle',
+          melody: ['G4','A4','B4','C5', 'D5','B4','G4','A4', 'E4','F4','G4','A4', 'G4','-','E4','-'],
+          bass:   ['C3','-','E3','-', 'G3','-','E3','-', 'A3','-','F3','-', 'G3','-','C3','-'] },
+        2: { title: 'ネオン・ミッドナイト・ファンク', bpm: 110, drum: 'funk', wave: 'sawtooth',
+          melody: ['C5','-','Eb5','F5', 'G5','F5','Eb5','C5', 'Bb4','C5','Eb5','G5', 'F5','Eb5','C5','-'],
+          bass:   ['C3','C3','G3','Bb3', 'Ab3','Ab3','Eb4','G3', 'F3','F3','C4','Eb4', 'G3','G3','D4','G3'] },
+        3: { title: 'ハマの風とマリン・ブラス', bpm: 116, drum: 'festival', wave: 'square',
+          melody: ['C5','E5','G5','E5', 'A5','G5','E5','C5', 'F5','A5','G5','F5', 'E5','D5','C5','-'],
+          bass:   ['C3','G3','C4','G3', 'A3','E4','A3','E4', 'F3','C4','G3','C4', 'C3','G3','C3','-'] },
+        4: { title: 'メトロポリス・ハイパービート', bpm: 124, drum: 'upbeat', wave: 'square',
+          melody: ['G5','E5','D5','C5', 'A5','G5','E5','D5', 'F5','E5','D5','B4', 'C5','E5','G5','C6'],
+          bass:   ['C3','G3','A3','E3', 'F3','C4','G3','D4', 'C3','G3','A3','E3', 'F3','G3','C3','C3'] }
+      },
+
+      // --- 中部地方（4曲） ---
+      chubu: {
+        1: { title: 'アルプスの高原マーチ', bpm: 100, drum: 'march', wave: 'sine',
+          melody: ['D4','F4','A4','D5', 'C5','A4','F4','A4', 'G4','E4','A4','G4', 'F4','-','D4','-'],
+          bass:   ['D3','-','A3','-', 'D3','-','A3','-', 'A3','-','E4','-', 'D3','-','D3','-'] },
+        2: { title: '日本海と富士のセレナーデ', bpm: 106, drum: 'waltz', wave: 'triangle',
+          melody: ['A4','C5','E5', 'D5','B4','G4', 'C5','E5','A5', 'G5','E5','D5'],
+          bass:   ['A3','E4','E4', 'G3','D4','D4', 'F3','C4','C4', 'E3','B3','E3'] },
+        3: { title: '戦国・山城の太鼓リズム', bpm: 114, drum: 'festival', wave: 'sawtooth',
+          melody: ['D5','A4','D5','F5', 'E5','D5','A4','G4', 'A4','C5','D5','E5', 'D5','-','A4','-'],
+          bass:   ['D3','A3','D3','A3', 'G3','D4','A3','E4', 'F3','C4','G3','D4', 'D3','A3','D3','-'] },
+        4: { title: '信濃路・疾走シンフォニー', bpm: 122, drum: 'upbeat', wave: 'triangle',
+          melody: ['D5','F5','A5','G5', 'F5','E5','D5','C5', 'D5','F5','G5','A5', 'G5','F5','E5','D5'],
+          bass:   ['D3','D4','A3','D4', 'Bb3','Bb4','F3','Bb3', 'G3','G4','D4','G4', 'A3','A4','E4','D3'] }
+      },
+
+      // --- 近畿地方（4曲） ---
+      kinki: {
+        1: { title: '古都の雅（さくら・ヨナ抜き風）', bpm: 98, drum: 'march', wave: 'triangle',
+          melody: ['A4','A4','E5','-', 'D5','C5','A4','-', 'G4','A4','C5','D5', 'E5','D5','C5','-'],
+          bass:   ['A3','-','E4','-', 'F3','-','C4','-', 'G3','-','D4','-', 'A3','-','E3','-'] },
+        2: { title: 'なにわの陽気なポルカ', bpm: 112, drum: 'funk', wave: 'square',
+          melody: ['C5','E5','G5','C6', 'B5','G5','D5','B4', 'A4','C5','E5','A5', 'G5','F5','D5','B4'],
+          bass:   ['C3','G3','E3','G3', 'G3','D4','B3','D4', 'A3','E4','C4','E4', 'G3','D4','G3','G3'] },
+        3: { title: '祇園・祭囃子カーニバル', bpm: 118, drum: 'festival', wave: 'sawtooth',
+          melody: ['E5','E5','G5','A5', 'G5','E5','D5','E5', 'A5','G5','E5','D5', 'E5','-','A4','-'],
+          bass:   ['A3','E4','A3','E4', 'E3','B3','E3','B3', 'F3','C4','G3','D4', 'A3','E4','A3','-'] },
+        4: { title: '関西オールスター・フィナーレ', bpm: 126, drum: 'upbeat', wave: 'square',
+          melody: ['A4','C5','E5','A5', 'G5','E5','C5','D5', 'E5','G5','A5','C6', 'B5','G5','E5','A4'],
+          bass:   ['A3','E4','A3','E4', 'F3','C4','F3','C4', 'G3','D4','G3','D4', 'A3','E4','E3','A3'] }
+      },
+
+      // --- 中国地方（4曲） ---
+      chugoku: {
+        1: { title: '瀬戸内・波音のピクニック', bpm: 102, drum: 'march', wave: 'sine',
+          melody: ['G4','C5','E5','D5', 'C5','A4','G4','E4', 'F4','A4','C5','B4', 'C5','-','G4','-'],
+          bass:   ['C3','-','G3','-', 'A3','-','E4','-', 'F3','-','C4','-', 'G3','-','C3','-'] },
+        2: { title: '山陰の霧と幻想ワルツ', bpm: 105, drum: 'waltz', wave: 'triangle',
+          melody: ['E5','D5','B4', 'C5','A4','E4', 'F4','A4','D5', 'B4','G4','E4'],
+          bass:   ['E3','B3','B3', 'A3','E4','E4', 'D3','A3','A3', 'E3','B3','E3'] },
+        3: { title: 'ももたろう・凱旋サンバ', bpm: 116, drum: 'festival', wave: 'square',
+          melody: ['C5','C5','G5','G5', 'A5','A5','G5','-', 'F5','F5','E5','E5', 'D5','D5','C5','-'],
+          bass:   ['C3','G3','C4','G3', 'A3','E4','A3','E4', 'F3','C4','G3','D4', 'C3','G3','C3','-'] },
+        4: { title: 'しまなみ海道・ブリッジラン', bpm: 122, drum: 'upbeat', wave: 'triangle',
+          melody: ['G4','C5','E5','G5', 'A5','G5','E5','C5', 'D5','F5','A5','G5', 'E5','D5','C5','G5'],
+          bass:   ['C3','G3','C4','G3', 'A3','E4','A3','E4', 'F3','C4','G3','D4', 'C3','G3','C3','G3'] }
+      },
+
+      // --- 四国地方（4曲） ---
+      shikoku: {
+        1: { title: 'みかん畑のスキップ行進曲', bpm: 106, drum: 'march', wave: 'triangle',
+          melody: ['F4','A4','C5','F5', 'E5','C5','A4','F4', 'G4','Bb4','D5','C5', 'A4','-','F4','-'],
+          bass:   ['F3','-','C4','-', 'F3','-','C4','-', 'Bb3','-','F4','-', 'C3','-','F3','-'] },
+        2: { title: '四万十川・清流のリズム', bpm: 110, drum: 'funk', wave: 'sine',
+          melody: ['C5','D5','F5','A5', 'G5','F5','D5','C5', 'A4','C5','F5','G5', 'A5','G5','F5','-'],
+          bass:   ['F3','F3','C4','F4', 'Bb3','Bb3','F4','Bb4', 'C3','C3','G3','C4', 'F3','C4','F3','-'] },
+        3: { title: 'ぞめき・阿波おどりビート', bpm: 120, drum: 'festival', wave: 'square',
+          melody: ['F5','F5','A5','C6', 'Bb5','A5','G5','F5', 'G5','A5','Bb5','C6', 'A5','-','F5','-'],
+          bass:   ['F3','C4','F3','C4', 'Bb3','F4','Bb3','F4', 'C3','G3','C3','G3', 'F3','C4','F3','-'] },
+        4: { title: '四国八十八・太陽のフェスタ', bpm: 126, drum: 'upbeat', wave: 'sawtooth',
+          melody: ['C6','A5','F5','C5', 'Bb5','G5','E5','C5', 'A5','F5','G5','A5', 'Bb5','C6','D6','F5'],
+          bass:   ['F3','C4','F4','C4', 'Bb3','F4','Bb4','F4', 'C3','G3','C4','G3', 'F3','C4','F3','F3'] }
+      },
+
+      // --- 九州・沖縄（4曲） ---
+      kyushu_okinawa: {
+        1: { title: '南の島のウクレレ・マーチ', bpm: 104, drum: 'march', wave: 'sine',
+          melody: ['C5','E5','F5','G5', 'A5','G5','F5','E5', 'F5','E5','C5','D5', 'E5','-','C5','-'],
+          bass:   ['C3','-','G3','-', 'F3','-','C4','-', 'F3','-','G3','-', 'C3','-','G3','-'] },
+        2: { title: '火の国・阿蘇のサンセット', bpm: 108, drum: 'waltz', wave: 'triangle',
+          melody: ['E5','C5','A4', 'F4','A4','C5', 'G4','B4','D5', 'C5','G4','E4'],
+          bass:   ['A3','E4','E4', 'F3','C4','C4', 'G3','D4','D4', 'C3','G3','C3'] },
+        3: { title: 'ハイサイ！琉球アイランド・サンバ', bpm: 118, drum: 'festival', wave: 'triangle',
+          melody: ['C5','E5','F5','G5', 'C6','B5','G5','F5', 'E5','F5','G5','A5', 'G5','F5','E5','C5'],
+          bass:   ['C3','G3','C4','G3', 'F3','C4','F3','C4', 'G3','D4','G3','D4', 'C3','G3','C3','G3'] },
+        4: { title: 'トロピカル・九州沖縄カーニバル', bpm: 126, drum: 'upbeat', wave: 'square',
+          melody: ['C6','G5','E5','C5', 'F5','A5','C6','B5', 'G5','E5','F5','G5', 'A5','G5','E5','C6'],
+          bass:   ['C3','G3','C4','G3', 'F3','C4','F4','C4', 'G3','D4','G4','D4', 'C3','G3','C4','C3'] }
+      },
+
+      // --- 全国制覇（4曲） ---
+      all_japan: {
+        1: { title: '日本列島・旅立ちのファンファーレ', bpm: 104, drum: 'march', wave: 'triangle',
+          melody: ['G4','C5','E5','G5', 'A5','G5','E5','C5', 'D5','E5','F5','G5', 'E5','-','C5','-'],
+          bass:   ['C3','-','G3','-', 'A3','-','E4','-', 'F3','-','G3','-', 'C3','-','G3','-'] },
+        2: { title: '新幹線・日本縦断グルーヴ', bpm: 112, drum: 'funk', wave: 'square',
+          melody: ['C5','E5','G5','A5', 'G5','E5','C5','D5', 'E5','G5','A5','C6', 'B5','A5','G5','E5'],
+          bass:   ['C3','C4','G3','C4', 'A3','A4','E4','A4', 'F3','F4','G3','G4', 'C3','G3','C4','G3'] },
+        3: { title: '47都道府県・大お祭りパレード', bpm: 120, drum: 'festival', wave: 'sawtooth',
+          melody: ['G5','G5','A5','C6', 'A5','G5','E5','G5', 'F5','A5','G5','F5', 'E5','D5','C5','G5'],
+          bass:   ['C3','G3','C4','G3', 'A3','E4','A3','E4', 'F3','C4','G3','D4', 'C3','G3','C3','G3'] },
+        4: { title: 'グランド・ジャパン・シンフォニー', bpm: 128, drum: 'upbeat', wave: 'square',
+          melody: ['C5','E5','G5','C6', 'B5','A5','G5','E5', 'F5','A5','C6','D6', 'C6','G5','E5','C6'],
+          bass:   ['C3','G3','C4','G3', 'A3','E4','A3','E4', 'F3','C4','G3','D4', 'C3','G3','C4','C3'] }
+      }
+    };
+
     const REGIONS = [
-      { id: 'hokkaido_tohoku', name: '北海道・東北', shortName: '北海道・東北', emoji: '⛄', color: '#81D4FA', musicLabel: '❄️ 北国のストリングス＆ベル', viewBox: '365 10 195 250', baseBpm: 98,
-        chords: [[523.25, 659.25, 783.99], [440.00, 523.25, 659.25], [349.23, 440.00, 523.25], [392.00, 493.88, 587.33]] },
-      { id: 'kanto', name: '関東地方', shortName: '関東', emoji: '🗼', color: '#FFAB91', musicLabel: '🎹 シティ・グルーヴ＆ファンク', viewBox: '338 242 122 95', baseBpm: 104,
-        chords: [[261.63, 329.63, 392.00, 493.88], [220.00, 261.63, 329.63, 392.00], [174.61, 220.00, 261.63, 349.23], [196.00, 246.94, 293.66, 392.00]] },
-      { id: 'chubu', name: '中部地方', shortName: '中部', emoji: '🗻', color: '#A5D6A7', musicLabel: '🔔 富士のワルツ＆アルペジオ', viewBox: '245 200 145 140', baseBpm: 100,
-        chords: [[293.66, 369.99, 440.00], [246.94, 293.66, 369.99], [196.00, 246.94, 293.66], [220.00, 277.18, 329.63]] },
-      { id: 'kinki', name: '近畿地方', shortName: '近畿', emoji: '⛩️', color: '#CE93D8', musicLabel: '🏮 和風祭囃子＆和音ビート', viewBox: '188 270 105 94', baseBpm: 106,
-        chords: [[293.66, 349.23, 440.00], [261.63, 329.63, 392.00], [220.00, 261.63, 349.23], [196.00, 293.66, 349.23]] },
-      { id: 'chugoku', name: '中国地方', shortName: '中国', emoji: '🍑', color: '#F48FB1', musicLabel: '🌊 瀬戸内ブリーゼ・ポップス', viewBox: '96 262 108 62', baseBpm: 102,
-        chords: [[329.63, 392.00, 493.88], [261.63, 329.63, 392.00], [220.00, 277.18, 329.63], [246.94, 293.66, 369.99]] },
-      { id: 'shikoku', name: '四国地方', shortName: '四国', emoji: '🍊', color: '#FFE082', musicLabel: '💃 阿波おどり祝祭サンバ', viewBox: '128 322 92 56', baseBpm: 108,
-        chords: [[349.23, 440.00, 523.25], [293.66, 349.23, 440.00], [261.63, 329.63, 392.00], [392.00, 493.88, 587.33]] },
-      { id: 'kyushu_okinawa', name: '九州・沖縄', shortName: '九州・沖縄', emoji: '🌺', color: '#4DD0E1', musicLabel: '🥁 琉球アイランド・グルーヴ', viewBox: '16 305 120 106', baseBpm: 105,
-        chords: [[261.63, 329.63, 392.00], [220.00, 261.63, 329.63], [174.61, 220.00, 261.63], [196.00, 246.94, 329.63]] },
-      { id: 'all_japan', name: '全国制覇（2段階ズーム）', shortName: '全国', emoji: '🇯🇵', color: '#FFD54F', musicLabel: '👑 グランド・オーケストラ', viewBox: '12 10 545 402', baseBpm: 104,
-        chords: [[261.63, 329.63, 392.00, 493.88], [220.00, 261.63, 329.63, 392.00], [174.61, 220.00, 261.63, 349.23], [196.00, 246.94, 293.66, 392.00]] }
+      { id: 'hokkaido_tohoku', name: '北海道・東北', shortName: '北海道・東北', emoji: '⛄', color: '#81D4FA', viewBox: '365 10 195 250' },
+      { id: 'kanto', name: '関東地方', shortName: '関東', emoji: '🗼', color: '#FFAB91', viewBox: '338 242 122 95' },
+      { id: 'chubu', name: '中部地方', shortName: '中部', emoji: '🗻', color: '#A5D6A7', viewBox: '245 200 145 140' },
+      { id: 'kinki', name: '近畿地方', shortName: '近畿', emoji: '⛩️', color: '#CE93D8', viewBox: '188 270 105 94' },
+      { id: 'chugoku', name: '中国地方', shortName: '中国', emoji: '🍑', color: '#F48FB1', viewBox: '96 262 108 62' },
+      { id: 'shikoku', name: '四国地方', shortName: '四国', emoji: '🍊', color: '#FFE082', viewBox: '128 322 92 56' },
+      { id: 'kyushu_okinawa', name: '九州・沖縄', shortName: '九州・沖縄', emoji: '🌺', color: '#4DD0E1', viewBox: '16 305 120 106' },
+      { id: 'all_japan', name: '全国制覇（2段階ズーム）', shortName: '全国', emoji: '🇯🇵', color: '#FFD54F', viewBox: '12 10 545 402' }
     ];
 
     const STAGES = [
-      { id: 1, title: 'Stage 1：都道府県名', desc: 'まずは県名と場所をゆったりリズムで覚えよう！', bpmOffset: 0, mode: 'name', rounds: 5 },
-      { id: 2, title: 'Stage 2：県庁所在地', desc: '県庁所在地の名前から都道府県をタッチ！', bpmOffset: 4, mode: 'capital', rounds: 5 },
-      { id: 3, title: 'Stage 3：特産品・名所', desc: '有名な食べ物や名所のヒントでタッチ！', bpmOffset: 8, mode: 'specialty', rounds: 6 },
-      { id: 4, title: 'Stage 4：ごちゃまぜミックス', desc: '県名・県庁・特産品が全部出る総仕上げ！', bpmOffset: 12, mode: 'mix', rounds: 6 }
+      { id: 1, title: 'Stage 1：都道府県名', desc: '県名と場所をリズムで覚えよう！', mode: 'name', rounds: 5 },
+      { id: 2, title: 'Stage 2：県庁所在地', desc: '県庁所在地から都道府県をタッチ！', mode: 'capital', rounds: 5 },
+      { id: 3, title: 'Stage 3：特産品・名所', desc: '特産品や名所のヒントでタッチ！', mode: 'specialty', rounds: 6 },
+      { id: 4, title: 'Stage 4：ごちゃまぜミックス', desc: 'ぜんぶ混ざる総仕上げステージ！', mode: 'mix', rounds: 6 }
     ];
 
     // =========================================================================
-    // 2. 本格ループ楽曲＆パーカッション・シンセサイザー（32曲バリエーション）
+    // 3. 32曲専用サウンド＆ドラム・シンセサイザー
     // =========================================================================
-    class BandMusicEngine {
+    class MultiSongAudioEngine {
       constructor() {
         this.ctx = null;
         this.noiseBuffer = null;
@@ -453,25 +606,26 @@
         if (!this.ctx) {
           const AudioCtx = window.AudioContext || window.webkitAudioContext;
           this.ctx = new AudioCtx();
-          this.createNoiseBuffer();
+          this.buildNoise();
         }
         if (this.ctx.state === 'suspended') {
           this.ctx.resume();
         }
       }
 
-      createNoiseBuffer() {
+      buildNoise() {
         if (!this.ctx) return;
-        const length = this.ctx.sampleRate * 0.5;
-        const buffer = this.ctx.createBuffer(1, length, this.ctx.sampleRate);
-        const data = buffer.getChannelData(0);
-        for (let i = 0; i < length; i++) {
+        const len = Math.floor(this.ctx.sampleRate * 0.4);
+        const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) {
           data[i] = Math.random() * 2 - 1;
         }
-        this.noiseBuffer = buffer;
+        this.noiseBuffer = buf;
       }
 
-      playSynthNote(freq, duration, type = 'triangle', volume = 0.08, delay = 0) {
+      playNote(freq, dur, type = 'triangle', vol = 0.1, delay = 0) {
+        if (!freq) return;
         this.ensureContext();
         const now = this.ctx.currentTime + delay;
         const osc = this.ctx.createOscillator();
@@ -480,155 +634,145 @@
         osc.frequency.setValueAtTime(freq, now);
 
         gain.gain.setValueAtTime(0.001, now);
-        gain.gain.linearRampToValueAtTime(volume, now + 0.015);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        gain.gain.linearRampToValueAtTime(vol, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
 
         osc.connect(gain);
         gain.connect(this.ctx.destination);
         osc.start(now);
-        osc.stop(now + duration + 0.02);
+        osc.stop(now + dur + 0.02);
       }
 
-      playKick(volume = 0.22) {
+      playKick(vol = 0.22) {
         this.ensureContext();
         const now = this.ctx.currentTime;
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
         osc.type = 'sine';
-        osc.frequency.setValueAtTime(150, now);
+        osc.frequency.setValueAtTime(145, now);
         osc.frequency.exponentialRampToValueAtTime(38, now + 0.13);
-
-        gain.gain.setValueAtTime(volume, now);
+        gain.gain.setValueAtTime(vol, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
-
         osc.connect(gain);
         gain.connect(this.ctx.destination);
         osc.start(now);
         osc.stop(now + 0.16);
       }
 
-      playSnare(volume = 0.14) {
+      playSnare(vol = 0.14) {
         this.ensureContext();
         const now = this.ctx.currentTime;
-
-        // トーン成分
         const osc = this.ctx.createOscillator();
-        const oscGain = this.ctx.createGain();
+        const og = this.ctx.createGain();
         osc.type = 'triangle';
-        osc.frequency.setValueAtTime(210, now);
+        osc.frequency.setValueAtTime(200, now);
         osc.frequency.exponentialRampToValueAtTime(85, now + 0.08);
-        oscGain.gain.setValueAtTime(volume * 0.7, now);
-        oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
-        osc.connect(oscGain);
-        oscGain.connect(this.ctx.destination);
+        og.gain.setValueAtTime(vol * 0.7, now);
+        og.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        osc.connect(og);
+        og.connect(this.ctx.destination);
         osc.start(now);
         osc.stop(now + 0.1);
 
-        // ノイズスネア成分
         if (this.noiseBuffer) {
-          const noise = this.ctx.createBufferSource();
-          noise.buffer = this.noiseBuffer;
-          const filter = this.ctx.createBiquadFilter();
-          filter.type = 'highpass';
-          filter.frequency.setValueAtTime(1100, now);
-          const nGain = this.ctx.createGain();
-          nGain.gain.setValueAtTime(volume * 0.65, now);
-          nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
-          noise.connect(filter);
-          filter.connect(nGain);
-          nGain.connect(this.ctx.destination);
-          noise.start(now);
-          noise.stop(now + 0.12);
+          const src = this.ctx.createBufferSource();
+          src.buffer = this.noiseBuffer;
+          const hp = this.ctx.createBiquadFilter();
+          hp.type = 'highpass';
+          hp.frequency.setValueAtTime(1200, now);
+          const ng = this.ctx.createGain();
+          ng.gain.setValueAtTime(vol * 0.6, now);
+          ng.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+          src.connect(hp);
+          hp.connect(ng);
+          ng.connect(this.ctx.destination);
+          src.start(now);
+          src.stop(now + 0.11);
         }
       }
 
-      playHiHat(volume = 0.06, open = false) {
+      playHat(vol = 0.055, open = false) {
         this.ensureContext();
         if (!this.noiseBuffer) return;
         const now = this.ctx.currentTime;
-        const dur = open ? 0.12 : 0.04;
-        const noise = this.ctx.createBufferSource();
-        noise.buffer = this.noiseBuffer;
-        const filter = this.ctx.createBiquadFilter();
-        filter.type = 'highpass';
-        filter.frequency.setValueAtTime(5500, now);
-        const gain = this.ctx.createGain();
-        gain.gain.setValueAtTime(volume, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
-        noise.connect(filter);
-        filter.connect(gain);
-        gain.connect(this.ctx.destination);
-        noise.start(now);
-        noise.stop(now + dur + 0.01);
+        const dur = open ? 0.11 : 0.04;
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.noiseBuffer;
+        const hp = this.ctx.createBiquadFilter();
+        hp.type = 'highpass';
+        hp.frequency.setValueAtTime(5500, now);
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(vol, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        src.connect(hp);
+        hp.connect(g);
+        g.connect(this.ctx.destination);
+        src.start(now);
+        src.stop(now + dur + 0.01);
       }
 
-      // 32ステージ（8エリア×4ステージ）それぞれ異なる本格バッキング＆メロディ
-      playBarStep(region, stageId, barIndex, beatIndex, stepSec, isCallCue = false) {
-        const chord = region.chords[barIndex % region.chords.length];
-        const root = chord[0] * 0.5; // ベース音
+      // 該当ステージ専用の楽譜ステップを再生
+      playSongStep(song, globalStepIdx, beatIdx, stepSec, isCallAccent = false) {
+        const len = song.melody.length;
+        const melNoteName = song.melody[globalStepIdx % len];
+        const bassNoteName = song.bass[globalStepIdx % song.bass.length];
 
-        // 1. ドラムグルーヴ（ステージごとに変化）
-        if (stageId === 1) {
-          if (beatIndex === 0 || beatIndex === 2) this.playKick(0.22);
-          if (beatIndex === 1 || beatIndex === 3) this.playSnare(0.13);
-          this.playHiHat(0.05, false);
-        } else if (stageId === 2) {
-          if (beatIndex === 0 || beatIndex === 2) this.playKick(0.22);
-          if (beatIndex === 2) this.playSnare(0.14);
-          this.playHiHat(0.06, beatIndex === 3);
-          // 8分裏ハイハットで軽快感を出す
-          this.playHiHat(0.035, false);
-        } else if (stageId === 3) {
-          // サンバ＆お祭りビート
-          this.playKick(0.24);
-          if (beatIndex === 1 || beatIndex === 3) this.playSnare(0.15);
-          this.playHiHat(0.065, true);
+        // ドラムグルーヴ
+        if (song.drum === 'march') {
+          if (beatIdx === 0 || beatIdx === 2) this.playKick(0.22);
+          if (beatIdx === 1 || beatIdx === 3) this.playSnare(0.13);
+          this.playHat(0.05, false);
+        } else if (song.drum === 'waltz') {
+          if (beatIdx === 0) this.playKick(0.23);
+          else this.playHat(0.06, beatIdx === 2);
+        } else if (song.drum === 'funk') {
+          if (beatIdx === 0 || beatIdx === 2) this.playKick(0.22);
+          if (beatIdx === 2) this.playSnare(0.14);
+          this.playHat(0.06, beatIdx === 3);
+          this.playHat(0.035, false);
+        } else if (song.drum === 'festival') {
+          this.playKick(0.23);
+          if (beatIdx === 1 || beatIdx === 3) this.playSnare(0.15);
+          this.playHat(0.065, true);
         } else {
-          // クライマックス・ハイエナジー
+          // upbeat
           this.playKick(0.24);
-          if (beatIndex === 1 || beatIndex === 3) this.playSnare(0.16);
-          this.playHiHat(0.07, beatIndex % 2 === 1);
+          if (beatIdx === 1 || beatIdx === 3) this.playSnare(0.16);
+          this.playHat(0.07, beatIdx % 2 === 1);
         }
 
-        // 2. ベースライン
-        const bassFreq = beatIndex === 2 ? root * 1.5 : root;
-        this.playSynthNote(bassFreq, stepSec * 0.85, 'triangle', 0.13, 0);
+        // ベース＆メロディ
+        if (bassNoteName && NOTE_MAP[bassNoteName]) {
+          this.playNote(NOTE_MAP[bassNoteName], stepSec * 0.85, 'triangle', 0.13, 0);
+        }
+        if (melNoteName && NOTE_MAP[melNoteName]) {
+          this.playNote(NOTE_MAP[melNoteName], stepSec * 0.82, song.wave, 0.12, 0);
+        }
 
-        // 3. コード和音＆メロディライン（曲として聴き心地よく響かせる）
-        const chordWave = stageId === 4 ? 'sawtooth' : 'triangle';
-        chord.forEach((f, idx) => {
-          const offset = idx * (stepSec * 0.18);
-          this.playSynthNote(f, stepSec * 0.9, chordWave, 0.042, offset);
-        });
-
-        // ステージごとにメロディの歌い方を変える
-        const leadNote = chord[(beatIndex + stageId) % chord.length] * (stageId === 1 ? 1 : 2);
-        this.playSynthNote(leadNote, stepSec * 0.55, 'sine', 0.075, stepSec * 0.5);
-
-        // 4. 出題コール用のアクセント音（要所要所の出題時だけ鳴る）
-        if (isCallCue) {
-          this.playSynthNote(1046.5, 0.14, 'square', 0.11, 0);
+        // 出題コール時の合図音
+        if (isCallAccent) {
+          this.playNote(1046.5, 0.12, 'sine', 0.1, 0);
         }
       }
 
-      playJudgeSfx(type) {
-        if (type === 'perfect') {
-          this.playSynthNote(783.99, 0.08, 'triangle', 0.2, 0);
-          this.playSynthNote(1046.50, 0.16, 'triangle', 0.22, 0.06);
-        } else if (type === 'good') {
-          this.playSynthNote(659.25, 0.12, 'triangle', 0.18, 0);
+      playJudge(kind) {
+        if (kind === 'perfect') {
+          this.playNote(783.99, 0.08, 'triangle', 0.2, 0);
+          this.playNote(1046.50, 0.16, 'triangle', 0.22, 0.06);
+        } else if (kind === 'good') {
+          this.playNote(659.25, 0.12, 'triangle', 0.18, 0);
         } else {
-          this.playSynthNote(146.83, 0.18, 'sawtooth', 0.16, 0);
+          this.playNote(146.83, 0.18, 'sawtooth', 0.16, 0);
         }
       }
     }
 
-    const music = new BandMusicEngine();
+    const audio = new MultiSongAudioEngine();
 
     // =========================================================================
-    // 3. ゲーム状態＆セーブデータ
+    // 4. セーブデータ＆ゲーム状態
     // =========================================================================
-    const SAVE_KEY = 'rhythm_japan_map_v2_stars';
+    const SAVE_KEY = 'rhythm_japan_map_v3_stars';
     let savedStars = {};
     try {
       savedStars = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}');
@@ -643,8 +787,9 @@
       active: false,
       region: null,
       stage: null,
-      bpm: 104,
+      song: null,
       stepMs: 576,
+      globalStep: 0,
       isPractice: true,
       roundIndex: 0,
       totalRounds: 5,
@@ -698,7 +843,7 @@
     };
 
     // =========================================================================
-    // 4. 選択画面描画
+    // 5. 選択画面の描画
     // =========================================================================
     function updateTotalStars() {
       const total = Object.values(savedStars).reduce((a, b) => a + (Number(b) || 0), 0);
@@ -733,7 +878,7 @@
         `;
         btn.addEventListener('click', () => {
           selectedRegionId = reg.id;
-          music.playSynthNote(reg.chords[0][0] * 2, 0.14, 'triangle', 0.14);
+          audio.playNote(523.25, 0.12, 'triangle', 0.14);
           renderSelectScreen();
         });
         el.regionGrid.appendChild(btn);
@@ -741,24 +886,24 @@
 
       const currentReg = REGIONS.find((r) => r.id === selectedRegionId);
       el.selectedRegionTitle.textContent = `${currentReg.emoji} ${currentReg.name}`;
-      el.selectedRegionMusicTag.textContent = currentReg.musicLabel;
+      el.selectedRegionMusicTag.textContent = '🎵 ステージごとに別楽曲';
 
       el.stageList.innerHTML = '';
       STAGES.forEach((st) => {
+        const song = SONG_LIBRARY[currentReg.id][st.id];
         const starCount = savedStars[`${currentReg.id}_${st.id}`] || 0;
         const starsText = '⭐'.repeat(starCount) + '☆'.repeat(3 - starCount);
-        const bpm = currentReg.baseBpm + st.bpmOffset;
 
         const card = document.createElement('button');
         card.type = 'button';
         card.className = 'pop-btn w-full p-3 rounded-2xl bg-white hover:bg-[#FFF8E1] text-left flex items-center justify-between gap-2';
         card.innerHTML = `
           <div>
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-1.5 flex-wrap">
               <span class="font-black text-sm text-[#22303C]">${st.title}</span>
-              <span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-[#ECEFF1] text-[#37474F]">BPM ${bpm}</span>
+              <span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-[#E1F5FE] text-[#01579B]">♪ ${song.title}</span>
             </div>
-            <p class="text-[11px] font-bold text-[#546E7A] mt-0.5">${st.desc}</p>
+            <p class="text-[11px] font-bold text-[#546E7A] mt-0.5">${st.desc}（BPM ${song.bpm}）</p>
           </div>
           <div class="text-right shrink-0">
             <div class="text-sm tracking-tighter">${starsText}</div>
@@ -771,7 +916,7 @@
     }
 
     // =========================================================================
-    // 5. リアルSVG日本地図の描画（地方ズーム＆全国2段階ズーム対応）
+    // 6. リアルSVG日本地図（県名ラベルは控えめ、出題文字を大きく目立つように）
     // =========================================================================
     function createSvgEl(tag, attrs = {}) {
       const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
@@ -782,12 +927,10 @@
     function renderRealJapanSvg(zoomRegionId = null) {
       el.japanSvg.innerHTML = '';
 
-      // 1. 全国全体表示（全国モードの待機・地方選択時）
       if (!zoomRegionId && game.region.id === 'all_japan') {
         const allReg = REGIONS.find((r) => r.id === 'all_japan');
         el.japanSvg.setAttribute('viewBox', allReg.viewBox);
 
-        // 全47県を薄色で背景描画
         PREFECTURES.forEach((p) => {
           const poly = createSvgEl('path', {
             d: p.path,
@@ -800,7 +943,6 @@
           el.japanSvg.appendChild(poly);
         });
 
-        // 7地方のタッチエリアを描画
         const regionBoxes = [
           { id: 'hokkaido_tohoku', label: '北海道・東北', x: 435, y: 120, w: 115, h: 125, color: '#81D4FA' },
           { id: 'kanto', label: '関東', x: 365, y: 250, w: 92, h: 82, color: '#FFAB91' },
@@ -833,7 +975,7 @@
             x: rb.x + rb.w / 2,
             y: rb.y + rb.h / 2,
             class: 'pref-label',
-            'font-size': '15'
+            'font-size': '13'
           });
           txt.textContent = rb.label;
 
@@ -848,12 +990,10 @@
         return;
       }
 
-      // 2. 地方ごとのリアル地図表示
       const targetRegionId = zoomRegionId || game.region.id;
       const reg = REGIONS.find((r) => r.id === targetRegionId);
       el.japanSvg.setAttribute('viewBox', reg.viewBox);
 
-      // 周囲の他地方の県も薄く表示して地理的位置関係をわかりやすくする
       PREFECTURES.filter((p) => p.region !== targetRegionId).forEach((p) => {
         const bgPath = createSvgEl('path', {
           d: p.path,
@@ -866,7 +1006,6 @@
         el.japanSvg.appendChild(bgPath);
       });
 
-      // 対象地方の都道府県をリアル地形パスで描画
       const targetPrefs = PREFECTURES.filter((p) => p.region === targetRegionId);
       targetPrefs.forEach((p) => {
         const g = createSvgEl('g');
@@ -878,13 +1017,13 @@
           'data-tile-kind': 'pref'
         });
 
-        // 練習パート中は常に県名を表示、本番パートでも「うっすら県名」または「クイズヒント」を表示して迷子を防ぐ
+        // 地図上の県名は控えめサイズ（出題文字より小さくして主役を明確にする）
         const labelText = createSvgEl('text', {
           x: p.lx,
           y: p.ly,
           class: 'pref-label',
-          'font-size': targetPrefs.length >= 8 ? '11' : '13',
-          opacity: game.isPractice ? '1' : '0.82'
+          'font-size': targetPrefs.length >= 8 ? '9.5' : '11',
+          opacity: game.isPractice ? '0.95' : '0.72'
         });
         labelText.textContent = p.name;
 
@@ -918,7 +1057,7 @@
     }
 
     // =========================================================================
-    // 6. 出題パターン生成（リズム天国風の「要所要所での出題」）
+    // 7. 4拍円（ドット）と完全連動するリズムパターン生成＆採点
     // =========================================================================
     function getPromptText(pref, mode) {
       let m = mode;
@@ -926,15 +1065,15 @@
         const list = ['name', 'capital', 'specialty'];
         m = list[Math.floor(Math.random() * list.length)];
       }
-      if (m === 'name') return { main: `${pref.name}（${pref.kana}）`, sub: '都道府県' };
+      if (m === 'name') return { main: pref.name, sub: `${pref.kana}（県名）` };
       if (m === 'capital') return { main: pref.capital, sub: '県庁所在地' };
       return { main: pref.specialty.split('・')[0], sub: '特産・名所' };
     }
 
-    const CALL_PATTERNS = [
-      [0, 2],       // タン・（うん）・タン（ゆったり2連）
-      [0, 1, 2],    // タン・タン・タン（3連）
-      [1, 3]        // （うん）・タン・（うん）・タン（ハネるリズム）
+    const BEAT_PATTERNS = [
+      [0, 2],       // 1拍目と3拍目（● ○ ● ○）
+      [0, 1, 2],    // 1・2・3拍目（● ● ● ○）
+      [1, 3]        // 2拍目と4拍目（○ ● ○ ●）
     ];
 
     function buildRoundCalls(region, stage, isPractice) {
@@ -950,14 +1089,14 @@
         const q1 = getPromptText(p1, stage.mode);
         const q2 = getPromptText(p2, stage.mode);
         return [
-          { beat: 0, kind: 'region', targetId: chosenReg.id, main: chosenReg.shortName, sub: 'まず地方', regionObj: chosenReg },
-          { beat: 1, kind: 'pref', targetId: p1.id, main: q1.main, sub: q1.sub, prefObj: p1 },
-          { beat: 2, kind: 'pref', targetId: p2.id, main: q2.main, sub: q2.sub, prefObj: p2 }
+          { beat: 0, kind: 'region', targetId: chosenReg.id, main: chosenReg.shortName, sub: '1拍目：地方', regionObj: chosenReg },
+          { beat: 1, kind: 'pref', targetId: p1.id, main: q1.main, sub: `2拍目：${q1.sub}`, prefObj: p1 },
+          { beat: 2, kind: 'pref', targetId: p2.id, main: q2.main, sub: `3拍目：${q2.sub}`, prefObj: p2 }
         ];
       }
 
-      const poolIdx = isPractice ? 0 : Math.min(CALL_PATTERNS.length, Math.floor(stage.id / 2) + 2);
-      const beats = CALL_PATTERNS[Math.floor(Math.random() * poolIdx)];
+      const poolSize = isPractice ? 1 : Math.min(BEAT_PATTERNS.length, Math.floor(stage.id / 2) + 2);
+      const beats = BEAT_PATTERNS[Math.floor(Math.random() * poolSize)];
       const regPrefs = PREFECTURES.filter((p) => p.region === region.id);
       const picked = [];
       const repeatFirst = beats.length >= 2 && Math.random() < 0.45;
@@ -984,14 +1123,36 @@
           kind: 'pref',
           targetId: picked[idx].id,
           main: q.main,
-          sub: q.sub,
+          sub: `${b + 1}拍目：${q.sub}`,
           prefObj: picked[idx]
         };
       });
     }
 
+    // 4つの円（ドット）に「どの拍が回答ターゲットか」を視覚表示する
+    function updateBeatCirclesVisual(pattern, activeBeatIdx, isResponsePhase) {
+      const targetBeats = new Set(pattern.map((p) => p.beat));
+      const circles = Array.from(el.beatDots.children);
+
+      circles.forEach((c, i) => {
+        const isTarget = targetBeats.has(i);
+        c.classList.toggle('is-target-beat', isTarget);
+
+        if (i === activeBeatIdx) {
+          c.style.backgroundColor = isResponsePhase ? '#00E676' : '#FFE600';
+          c.classList.remove('beat-pop');
+          void c.offsetWidth;
+          c.classList.add('beat-pop');
+        } else if (isTarget && isResponsePhase) {
+          c.style.backgroundColor = '#FFCC80';
+        } else {
+          c.style.backgroundColor = '#455A64';
+        }
+      });
+    }
+
     // =========================================================================
-    // 7. 曲の流れ＆出題シーケンス制御（イントロ余裕＋グルーヴ休憩＋出題）
+    // 8. 楽曲再生＆出題ループ（イントロ余裕＋グルーヴ休憩＋出題）
     // =========================================================================
     function clearTimers() {
       game.timers.forEach((id) => clearTimeout(id));
@@ -1008,19 +1169,6 @@
       el.screenSelect.classList.toggle('hidden', name !== 'select');
       el.screenPlay.classList.toggle('hidden', name !== 'play');
       el.screenResult.classList.toggle('hidden', name !== 'result');
-    }
-
-    function pulseBeat(beatIdx, isResponse) {
-      Array.from(el.beatDots.children).forEach((dot, i) => {
-        if (i === beatIdx) {
-          dot.style.backgroundColor = isResponse ? '#00E676' : '#FFE600';
-          dot.classList.remove('beat-pop');
-          void dot.offsetWidth;
-          dot.classList.add('beat-pop');
-        } else {
-          dot.style.backgroundColor = '#455A64';
-        }
-      });
     }
 
     function updatePhaseHeader() {
@@ -1040,19 +1188,20 @@
 
     function startStage(regionId, stageId) {
       clearTimers();
-      music.ensureContext();
+      audio.ensureContext();
 
       const region = REGIONS.find((r) => r.id === regionId);
       const stage = STAGES.find((s) => s.id === stageId);
-      const bpm = region.baseBpm + stage.bpmOffset;
-      const stepMs = Math.round(60000 / bpm);
+      const song = SONG_LIBRARY[regionId][stageId];
+      const stepMs = Math.round(60000 / song.bpm);
 
       game = {
         active: true,
         region,
         stage,
-        bpm,
+        song,
         stepMs,
+        globalStep: 0,
         isPractice: true,
         roundIndex: 0,
         totalRounds: stage.rounds,
@@ -1077,35 +1226,32 @@
       updatePhaseHeader();
       showScreen('play');
 
-      // スタート直後は2小節（8拍）の余裕グルーヴタイムからスタート！
-      runIntroGroove(2);
+      // スタート直後は2小節（8拍）の余裕グルーヴタイムからスタート
+      runGrooveBars(2, '♪ イントロ：曲のノリを感じよう ♪', () => runQuestionCycle());
     }
 
-    // 曲のノリを味わう余裕小節（出題なしで音楽だけが気持ちよく鳴る）
-    function runIntroGroove(barsCount, onComplete) {
+    function runGrooveBars(barsCount, messageText, onComplete) {
       if (!game.active) return;
       game.phase = 'groove';
       el.grooveMessage.classList.remove('hidden');
       el.callSlots.classList.add('hidden');
-      el.grooveMessage.textContent = '♪ 曲のグルーヴをきいて、リズムにのろう ♪';
+      el.grooveMessage.textContent = messageText;
       el.turnBanner.textContent = '🎶 グルーヴタイム';
       el.turnBanner.className = 'text-xs font-black px-2.5 py-0.5 rounded-full bg-[#80DEEA] text-[#102027]';
 
       const totalSteps = barsCount * 4;
       for (let s = 0; s < totalSteps; s++) {
-        const barIdx = Math.floor(s / 4);
         const beatIdx = s % 4;
         addTimer(() => {
           if (!game.active) return;
-          pulseBeat(beatIdx, false);
-          music.playBarStep(game.region, game.stage.id, barIdx, beatIdx, game.stepMs / 1000, false);
+          updateBeatCirclesVisual([], beatIdx, false);
+          audio.playSongStep(game.song, game.globalStep++, beatIdx, game.stepMs / 1000, false);
         }, s * game.stepMs);
       }
 
       addTimer(() => {
         if (!game.active) return;
-        if (onComplete) onComplete();
-        else runQuestionCycle();
+        onComplete();
       }, totalSteps * game.stepMs);
     }
 
@@ -1124,34 +1270,35 @@
         renderRealJapanSvg(game.region.id);
       }
 
-      // コールスロット準備
+      // 大型出題スロットを描画
       el.grooveMessage.classList.add('hidden');
       el.callSlots.classList.remove('hidden');
       el.callSlots.style.gridTemplateColumns = `repeat(${pattern.length}, minmax(0, 1fr))`;
       el.callSlots.innerHTML = '';
+
       pattern.forEach((item, idx) => {
         const box = document.createElement('div');
         box.id = `qSlot_${idx}`;
-        box.className = 'rounded-lg bg-[#37474F] border border-white/20 px-1.5 py-1 text-center flex flex-col justify-center';
+        box.className = 'rounded-xl bg-[#37474F] border-2 border-white/25 px-2 py-1.5 text-center flex flex-col justify-center';
         box.innerHTML = `
-          <div class="text-[10px] font-bold text-[#B0BEC5] leading-none">${item.sub}</div>
-          <div class="text-xs font-black text-white leading-tight mt-0.5 truncate">${item.main}</div>
+          <div class="text-[11px] font-bold text-[#FFE082] leading-tight">${item.sub}</div>
+          <div class="text-lg sm:text-xl font-black text-white leading-tight mt-0.5 truncate">${item.main}</div>
         `;
         el.callSlots.appendChild(box);
       });
 
-      // 【小節1：4拍】コール（お手本出題）
+      // 【小節1：4拍】コール（お手本）
       game.phase = 'call';
-      el.turnBanner.textContent = '👂 コールをきいて！';
+      el.turnBanner.textContent = '👂 おてほんコール！';
       el.turnBanner.className = 'text-xs font-black px-2.5 py-0.5 rounded-full bg-[#FFE600] text-[#22303C]';
 
       for (let b = 0; b < 4; b++) {
         addTimer(() => {
           if (!game.active) return;
-          pulseBeat(b, false);
+          updateBeatCirclesVisual(pattern, b, false);
           const noteIdx = pattern.findIndex((p) => p.beat === b);
           const hasCue = noteIdx !== -1;
-          music.playBarStep(game.region, game.stage.id, game.roundIndex, b, game.stepMs / 1000, hasCue);
+          audio.playSongStep(game.song, game.globalStep++, b, game.stepMs / 1000, hasCue);
 
           if (hasCue) {
             const note = pattern[noteIdx];
@@ -1178,13 +1325,13 @@
         }, b * game.stepMs);
       }
 
-      // 【小節2：4拍】レスポンス（プレイヤーが地図をタッチ）
+      // 【小節2：4拍】レスポンス（丸い拍のタイミングでタッチ採点）
       const respStartMs = 4 * game.stepMs;
       addTimer(() => {
         if (!game.active) return;
         game.phase = 'response';
         game.phaseStartTime = performance.now();
-        el.turnBanner.textContent = '👆 リズムでタッチ！';
+        el.turnBanner.textContent = '👆 丸い拍でタッチ！';
         el.turnBanner.className = 'text-xs font-black px-2.5 py-0.5 rounded-full bg-[#00E676] text-[#22303C]';
 
         if (game.region.id === 'all_japan') {
@@ -1196,15 +1343,15 @@
           const slot = document.getElementById(`qSlot_${idx}`);
           if (slot) {
             slot.style.backgroundColor = '#37474F';
-            slot.style.borderColor = 'rgba(255,255,255,0.2)';
+            slot.style.borderColor = 'rgba(255,255,255,0.25)';
           }
         });
 
         for (let b = 0; b < 4; b++) {
           addTimer(() => {
             if (!game.active) return;
-            pulseBeat(b, true);
-            music.playBarStep(game.region, game.stage.id, game.roundIndex + 1, b, game.stepMs / 1000, false);
+            updateBeatCirclesVisual(pattern, b, true);
+            audio.playSongStep(game.song, game.globalStep++, b, game.stepMs / 1000, false);
 
             if (game.isPractice) {
               const noteIdx = pattern.findIndex((p) => p.beat === b);
@@ -1221,7 +1368,7 @@
         }
       }, respStartMs);
 
-      // 【小節3：4拍】息継ぎ・グルーヴ休憩小節（出題なしで次へつなぐ余白）
+      // 【小節3：4拍】グルーヴ休憩小節（採点＆一息つく余白）
       const restStartMs = 8 * game.stepMs;
       addTimer(() => {
         if (!game.active) return;
@@ -1233,20 +1380,19 @@
         for (let b = 0; b < 4; b++) {
           addTimer(() => {
             if (!game.active) return;
-            pulseBeat(b, false);
-            music.playBarStep(game.region, game.stage.id, game.roundIndex + 2, b, game.stepMs / 1000, false);
+            updateBeatCirclesVisual([], b, false);
+            audio.playSongStep(game.song, game.globalStep++, b, game.stepMs / 1000, false);
           }, b * game.stepMs);
         }
       }, restStartMs);
 
-      // 次のサイクルへ進行
-      const cycleEndMs = 12 * game.stepMs;
       addTimer(() => {
         if (!game.active) return;
         advanceAfterRound();
-      }, cycleEndMs);
+      }, 12 * game.stepMs);
     }
 
+    // 4拍円のタイミング（expected.beat * game.stepMs）基準で厳密に採点
     function onMapTileTap(tileId, tileKind, svgNode, clientX, clientY) {
       if (!game.active || game.phase !== 'response') return;
 
@@ -1255,15 +1401,16 @@
 
       const expected = game.currentPattern[nextIdx];
       const elapsed = performance.now() - game.phaseStartTime;
-      const expectedTime = expected.beat * game.stepMs;
-      const diff = Math.abs(elapsed - expectedTime);
+      const targetBeatTime = expected.beat * game.stepMs;
+      const diff = Math.abs(elapsed - targetBeatTime);
 
       const isCorrect = expected.targetId === tileId && expected.kind === tileKind;
 
       if (isCorrect) {
-        const isPerfect = diff <= game.stepMs * 0.55;
+        // 丸い拍の前後 0.50拍以内なら PERFECT、それ以内なら GOOD
+        const isPerfect = diff <= game.stepMs * 0.50;
         game.userInputs[nextIdx] = { expectedIdx: nextIdx, hit: true };
-        music.playJudgeSfx(isPerfect ? 'perfect' : 'good');
+        audio.playJudge(isPerfect ? 'perfect' : 'good');
 
         svgNode.classList.add(isPerfect ? 'is-hit-perfect' : 'is-hit-good');
         setTimeout(() => svgNode.classList.remove('is-hit-perfect', 'is-hit-good'), 240);
@@ -1284,7 +1431,6 @@
           el.comboBadge.textContent = `COMBO ${game.combo}`;
         }
 
-        // 全国モードで地方をタップしたら即座にその地方のリアル地図へズーム！
         if (game.region.id === 'all_japan' && tileKind === 'region') {
           setTimeout(() => {
             if (game.active && game.phase === 'response') {
@@ -1294,7 +1440,7 @@
           }, 110);
         }
       } else {
-        music.playJudgeSfx('miss');
+        audio.playJudge('miss');
         svgNode.classList.add('is-hit-miss');
         setTimeout(() => svgNode.classList.remove('is-hit-miss'), 260);
         spawnFloatingJudge(clientX, clientY, 'ちがうよ〜', '#D50000');
@@ -1331,8 +1477,7 @@
           game.isPractice = false;
           game.roundIndex = 0;
           updatePhaseHeader();
-          // 練習から本番へ切り替わるときも1小節グルーヴで呼吸を整える
-          runIntroGroove(1, () => runQuestionCycle());
+          runGrooveBars(1, '♪ ここから ほんばんスタート！ ♪', () => runQuestionCycle());
         } else {
           runQuestionCycle();
         }
@@ -1351,15 +1496,15 @@
     function skipPracticeToMain() {
       if (!game.active || !game.isPractice) return;
       clearTimers();
-      music.playSynthNote(880, 0.14, 'triangle', 0.18);
+      audio.playNote(880, 0.14, 'triangle', 0.18);
       game.isPractice = false;
       game.roundIndex = 0;
       updatePhaseHeader();
-      runIntroGroove(1, () => runQuestionCycle());
+      runGrooveBars(1, '♪ 本番スタート！リズムにのろう ♪', () => runQuestionCycle());
     }
 
     // =========================================================================
-    // 8. リザルト画面
+    // 9. リザルト画面
     // =========================================================================
     function finishStage() {
       game.active = false;
@@ -1407,16 +1552,16 @@
         el.reviewBox.classList.add('hidden');
       }
 
-      music.playSynthNote(523.25, 0.14, 'triangle', 0.18, 0);
-      music.playSynthNote(659.25, 0.14, 'triangle', 0.18, 0.12);
-      music.playSynthNote(783.99, 0.14, 'triangle', 0.18, 0.24);
-      music.playSynthNote(1046.50, 0.35, 'triangle', 0.22, 0.36);
+      audio.playNote(523.25, 0.14, 'triangle', 0.18, 0);
+      audio.playNote(659.25, 0.14, 'triangle', 0.18, 0.12);
+      audio.playNote(783.99, 0.14, 'triangle', 0.18, 0.24);
+      audio.playNote(1046.50, 0.35, 'triangle', 0.22, 0.36);
 
       showScreen('result');
     }
 
     // =========================================================================
-    // 9. イベントリスナー
+    // 10. イベント登録
     // =========================================================================
     el.quitGameBtn.addEventListener('click', () => {
       game.active = false;
