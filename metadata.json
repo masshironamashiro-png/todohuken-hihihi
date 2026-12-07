@@ -1,0 +1,8 @@
+{
+  "name": "リズムで日本地図！都道府県ビート",
+  "description": "リズム天国風のノリノリ楽曲に合わせて本物の日本地図をタッチ！1人でも友達と2人協力でも遊べる小学生向け都道府県リズムゲーム。",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
