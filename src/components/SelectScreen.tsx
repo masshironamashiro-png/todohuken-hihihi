@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { BookOpen, Mic, MicOff, Music, Play, Square, User, Users, Volume2, VolumeX } from 'lucide-react';
+import { BookOpen, Music, Play, Square, User, Users, Volume2, VolumeX } from 'lucide-react';
 import { musicEngine } from '../audio/MusicEngine';
 import { REGIONS, STAGES } from '../data/prefectures';
 import { SONGS } from '../data/songs';
@@ -12,14 +12,12 @@ interface SelectScreenProps {
   savedStars: Record<string, number>;
   unlockedStickersCount: number;
   muted: boolean;
-  voiceEnabled: boolean;
   onSelectRegion: (regionId: RegionId) => void;
   onSelectPlayMode: (mode: PlayMode) => void;
   onSelectSpeedMode: (speed: SpeedMode) => void;
   onStartStage: (regionId: RegionId, stageId: number) => void;
   onOpenAlbum: () => void;
   onToggleMute: () => void;
-  onToggleVoice: () => void;
 }
 
 const PLAY_MODE_OPTIONS: {
@@ -61,14 +59,12 @@ export const SelectScreen: React.FC<SelectScreenProps> = ({
   savedStars,
   unlockedStickersCount,
   muted,
-  voiceEnabled,
   onSelectRegion,
   onSelectPlayMode,
   onSelectSpeedMode,
   onStartStage,
   onOpenAlbum,
   onToggleMute,
-  onToggleVoice,
 }) => {
   const [previewPlaying, setPreviewPlaying] = useState(false);
 
@@ -118,13 +114,13 @@ export const SelectScreen: React.FC<SelectScreenProps> = ({
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
           <div>
             <p className="text-xs font-black text-[#1E293B] tracking-wide">
-              名曲アレンジ × リズム天国風のりのり日本地図！
+              名曲アレンジ × ご当地リズムミニゲーム！
             </p>
             <h1 className="text-2xl sm:text-3xl font-black text-[#1E293B] leading-tight mt-0.5 [text-wrap:balance]">
               リズムで日本地図！都道府県ビート
             </h1>
             <p className="text-xs sm:text-sm font-bold text-[#1E293B]/90 mt-1">
-              おてほんをきいて → 「はいっ！」のまをとって → みんなでタッチ！
+              「1・2・3・はいっ！」の合図にあわせて → 本物の日本地図をタッチ！
             </p>
           </div>
 
@@ -136,18 +132,6 @@ export const SelectScreen: React.FC<SelectScreenProps> = ({
             >
               <BookOpen className="w-4 h-4 text-[#EA580C]" />
               <span className="tabular-nums">シール帳 {unlockedStickersCount}/47</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={onToggleVoice}
-              className={`toy-btn px-3 py-2 rounded-xl text-xs font-black flex items-center gap-1 whitespace-nowrap shrink-0 ${
-                voiceEnabled ? 'bg-[#DCFCE7] text-[#166534]' : 'bg-slate-100 text-slate-600'
-              }`}
-              title="県名のよみあげボイス"
-            >
-              {voiceEnabled ? <Mic className="w-4 h-4" /> : <MicOff className="w-4 h-4" />}
-              <span>こえ {voiceEnabled ? 'ON' : 'OFF'}</span>
             </button>
 
             <button
@@ -270,7 +254,10 @@ export const SelectScreen: React.FC<SelectScreenProps> = ({
                     <div className="text-xs sm:text-sm font-black text-[#1E293B] leading-tight">
                       {reg.name}
                     </div>
-                    <div className="text-[10px] font-bold text-[#334155] truncate mt-0.5">
+                    <div className="text-[10px] font-black text-[#1E293B]/80 truncate mt-0.5">
+                      {reg.minigameTitle}
+                    </div>
+                    <div className="text-[10px] font-bold text-[#334155] truncate">
                       ♪ {song.motifLabel}
                     </div>
                   </div>
@@ -285,7 +272,7 @@ export const SelectScreen: React.FC<SelectScreenProps> = ({
           <div className="pb-3 mb-3 border-b-2 border-slate-200 flex items-start justify-between gap-2">
             <div className="min-w-0">
               <p className="text-[11px] font-bold text-slate-500 truncate">
-                {currentRegion.kana} · {currentSong.motifLabel}
+                {currentRegion.minigameTitle} · {currentSong.motifLabel}
               </p>
               <h2 className="text-lg sm:text-xl font-black text-[#1E293B] truncate">
                 {currentRegion.emoji} {currentRegion.name}

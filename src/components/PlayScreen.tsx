@@ -1,20 +1,23 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, FastForward, Mic, MicOff, Volume2, VolumeX } from 'lucide-react';
+import { ArrowLeft, FastForward, Volume2, VolumeX } from 'lucide-react';
 import { musicEngine, StepEventInfo } from '../audio/MusicEngine';
 import { PREFECTURES, REGIONS, STAGES } from '../data/prefectures';
 import { SONGS } from '../data/songs';
 import {
-  CallItem,
   CharacterMood,
+  MinigameTheme,
+  PitchTarget,
   PlayMode,
   Prefecture,
   RegionId,
   RoundType,
+  ShisaCueStep,
   SongSectionName,
   SpeedMode,
 } from '../types/game';
 import { BeatCharacter } from './BeatCharacter';
 import { JapanMapBoard, TileFlash } from './JapanMapBoard';
+import { MinigameStage } from './MinigameStage';
 
 export interface GameResultSummary {
   regionId: RegionId;
@@ -34,35 +37,37 @@ interface PlayScreenProps {
   playMode: PlayMode;
   speedMode: SpeedMode;
   muted: boolean;
-  voiceEnabled: boolean;
   onToggleMute: () => void;
-  onToggleVoice: () => void;
   onQuit: () => void;
   onFinish: (summary: GameResultSummary) => void;
 }
 
-type CyclePhase = 'intro' | 'call' | 'hai_gap' | 'response' | 'rest' | 'fever';
+type EnginePhase = 'intro' | 'play' | 'fever';
 
 interface BuiltRound {
-  pattern: CallItem[];
+  targets: PitchTarget[];
   roundType: RoundType;
   activeOwner: 1 | 2 | 'both';
   warpRegionId: Exclude<RegionId, 'all_japan'> | null;
   warpLabel: string | null;
+  theme: MinigameTheme;
+  takoyakiAiBeats: number[];
+  shisaCues: ShisaCueStep[];
 }
 
 interface MutableEngineState {
   active: boolean;
-  phase: CyclePhase;
+  phase: EnginePhase;
   isPractice: boolean;
   roundIndex: number;
   totalRounds: number;
   roundType: RoundType;
   activeOwner: 1 | 2 | 'both';
+  activeTheme: MinigameTheme;
   warpRegionId: Exclude<RegionId, 'all_japan'> | null;
-  pattern: CallItem[];
-  hits: boolean[];
-  responseStartPerf: number;
+  targets: PitchTarget[];
+  takoyakiAiBeats: number[];
+  shisaCues: ShisaCueStep[];
   score: number;
   combo: number;
   maxCombo: number;
@@ -78,6 +83,81 @@ interface MutableEngineState {
   inFeverFinale: boolean;
   feverEndBar: number;
   quarterMs: number;
+  roundEvaluated: boolean;
+  lastAllJapanRegionId: Exclude<RegionId, 'all_japan'> | null;
+}
+
+const ALL_THEMES: MinigameTheme[] = [
+  'fireworks',
+  'baseball',
+  'shinkansen',
+  'takoyaki',
+  'peach',
+  'udon',
+  'coconut',
+];
+
+const UDON_PATTERNS: { beats: number[]; label: string }[] = [
+  { beats: [0, 1, 2], label: 'トン・トン・トン！' },
+  { beats: [0, 0.5, 2], label: 'タ・タン・タン！' },
+  { beats: [0, 1.5, 2], label: 'タン・タ・タン！' },
+  { beats: [0, 0.5, 1, 2], label: 'タ・タ・タ・タン！' },
+  { beats: [1, 2, 2.5], label: 'ウン・タン・タタン！' },
+];
+
+const SHISA_PATTERNS: {
+  cues: ShisaCueStep[];
+  label: string;
+}[] = [
+  {
+    cues: [
+      { beat: 0, syllable: 'イー' },
+      { beat: 1, syllable: 'ヤー' },
+      { beat: 2, syllable: 'サー' },
+    ],
+    label: '🌺 イー・ヤー・サー！（3回マネっこ）',
+  },
+  {
+    cues: [
+      { beat: 0, syllable: 'ハーイ' },
+      { beat: 1.5, syllable: 'ヤ！' },
+    ],
+    label: '🌺 ハーイ・ヤ！（2回マネっこ）',
+  },
+  {
+    cues: [
+      { beat: 0, syllable: 'ハイ' },
+      { beat: 0.5, syllable: 'サイ' },
+      { beat: 1.5, syllable: 'サー！' },
+    ],
+    label: '🌺 ハイサイ・サー！（タタン・タン）',
+  },
+  {
+    cues: [
+      { beat: 0, syllable: 'チ' },
+      { beat: 0.5, syllable: 'バ' },
+      { beat: 1, syllable: 'リ' },
+      { beat: 2, syllable: 'ヨー！' },
+    ],
+    label: '🌺 チ・バ・リ・ヨー！（4連マネっこ）',
+  },
+  {
+    cues: [
+      { beat: 1, syllable: 'イヤ' },
+      { beat: 2, syllable: 'サッ' },
+      { beat: 2.5, syllable: 'サ！' },
+    ],
+    label: '🌺 ウン・イヤサッサ！（休み入り）',
+  },
+];
+
+function shuffleArray<T>(arr: T[]): T[] {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
 }
 
 function pickPrompt(pref: Prefecture, mode: 'name' | 'capital' | 'specialty' | 'mix') {
@@ -86,51 +166,1029 @@ function pickPrompt(pref: Prefecture, mode: 'name' | 'capital' | 'specialty' | '
     const list: ('name' | 'capital' | 'specialty')[] = ['name', 'capital', 'specialty'];
     m = list[Math.floor(Math.random() * list.length)];
   }
-  if (m === 'name') {
+  if (m === 'name') return { main: pref.name, kana: pref.kana, sub: 'けんの名前' };
+  if (m === 'capital') return { main: pref.capital, kana: pref.capitalKana, sub: '県庁所在地' };
+  return { main: pref.specialty, kana: pref.specialtyKana, sub: '名産・名所' };
+}
+
+function buildThemeRound(
+  theme: MinigameTheme,
+  regPrefs: Prefecture[],
+  stageId: number,
+  stageMode: 'name' | 'capital' | 'specialty' | 'mix',
+  isPractice: boolean,
+  owner: 1 | 2,
+  roundIndex: number,
+  warpRegionId: Exclude<RegionId, 'all_japan'>,
+  warpLabel: string | null
+): BuiltRound {
+  const uid = `${roundIndex}_${Date.now()}`;
+  const pickPref = (excludeId?: string) => {
+    const pool =
+      excludeId && regPrefs.length > 1
+        ? regPrefs.filter((p) => p.id !== excludeId)
+        : regPrefs;
+    return pool[Math.floor(Math.random() * pool.length)];
+  };
+
+  // =========================================================================
+  // 1. 北海道・東北：お祭り・スターマイン花火（点火→開花 2段 / 3連スターマイン / 溜め大玉）
+  // =========================================================================
+  if (theme === 'fireworks') {
+    const patIdx = isPractice ? roundIndex % 2 : (roundIndex + Math.floor(Math.random() * 2)) % 4;
+    if (patIdx === 0) {
+      // 点火(Beat 2) → 打ち上げ開花(Beat 4)
+      const p = pickPref();
+      const q = pickPrompt(p, stageMode);
+      return {
+        roundType: 'firework_two_step',
+        activeOwner: owner,
+        warpRegionId,
+        warpLabel,
+        theme,
+        takoyakiAiBeats: [],
+        shisaCues: [],
+        targets: [
+          {
+            id: `fw_ign_${uid}`,
+            launchBeat: 0,
+            haiBeat: 1,
+            hitBeat: 2,
+            kind: 'pref',
+            targetId: p.id,
+            main: q.main,
+            kana: q.kana,
+            sub: q.sub,
+            emoji: p.emoji,
+            owner,
+            prefObj: p,
+            status: 'waiting',
+            variant: 'firework_ignite',
+            cueLabel: '① 2拍で点火！',
+          },
+          {
+            id: `fw_bst_${uid}`,
+            launchBeat: 2,
+            haiBeat: 3,
+            hitBeat: 4,
+            kind: 'pref',
+            targetId: p.id,
+            main: q.main,
+            kana: q.kana,
+            sub: q.sub,
+            emoji: p.emoji,
+            owner,
+            prefObj: p,
+            status: 'waiting',
+            variant: 'firework_burst',
+            cueLabel: '② 4拍で開花！',
+          },
+        ],
+      };
+    }
+
+    if (patIdx === 1) {
+      // スターマイン3連発（Beats 4, 4.5, 5）
+      const p = pickPref();
+      const q = pickPrompt(p, stageMode);
+      const hits = [4, 4.5, 5];
+      return {
+        roundType: 'firework_starmine',
+        activeOwner: owner,
+        warpRegionId,
+        warpLabel,
+        theme,
+        takoyakiAiBeats: [],
+        shisaCues: [],
+        targets: hits.map((hb, idx) => ({
+          id: `fw_sm_${uid}_${idx}`,
+          launchBeat: idx * 0.5,
+          haiBeat: 3,
+          hitBeat: hb,
+          kind: 'pref',
+          targetId: p.id,
+          main: q.main,
+          kana: q.kana,
+          sub: q.sub,
+          emoji: p.emoji,
+          owner,
+          prefObj: p,
+          status: 'waiting',
+          variant: 'firework_rapid',
+          cueLabel: `スターマイン ${idx + 1}/3`,
+        })),
+      };
+    }
+
+    if (patIdx === 2 && !isPractice) {
+      // ツイン県花火（2つの県を Beats 4 & 6）
+      const p1 = pickPref();
+      const p2 = pickPref(p1.id);
+      const q1 = pickPrompt(p1, stageMode);
+      const q2 = pickPrompt(p2, stageMode);
+      return {
+        roundType: 'double',
+        activeOwner: owner,
+        warpRegionId,
+        warpLabel,
+        theme,
+        takoyakiAiBeats: [],
+        shisaCues: [],
+        targets: [
+          {
+            id: `fw_tw0_${uid}`,
+            launchBeat: 0,
+            haiBeat: 3,
+            hitBeat: 4,
+            kind: 'pref',
+            targetId: p1.id,
+            main: q1.main,
+            kana: q1.kana,
+            sub: q1.sub,
+            emoji: p1.emoji,
+            owner,
+            prefObj: p1,
+            status: 'waiting',
+            variant: 'firework_burst',
+            cueLabel: '1発目！',
+          },
+          {
+            id: `fw_tw1_${uid}`,
+            launchBeat: 2,
+            haiBeat: 5,
+            hitBeat: 6,
+            kind: 'pref',
+            targetId: p2.id,
+            main: q2.main,
+            kana: q2.kana,
+            sub: q2.sub,
+            emoji: p2.emoji,
+            owner,
+            prefObj: p2,
+            status: 'waiting',
+            variant: 'firework_burst',
+            cueLabel: '2発目！',
+          },
+        ],
+      };
+    }
+
+    // 溜め大玉（5拍目ドカン！）
+    const p = pickPref();
+    const q = pickPrompt(p, stageMode);
     return {
-      main: pref.name,
-      kana: pref.kana,
-      sub: 'けんの名前',
-      speech: pref.kana,
+      roundType: 'slow_curve',
+      activeOwner: owner,
+      warpRegionId,
+      warpLabel,
+      theme,
+      takoyakiAiBeats: [],
+      shisaCues: [],
+      targets: [
+        {
+          id: `fw_big_${uid}`,
+          launchBeat: 0,
+          haiBeat: 4,
+          hitBeat: 5,
+          kind: 'pref',
+          targetId: p.id,
+          main: q.main,
+          kana: q.kana,
+          sub: q.sub,
+          emoji: p.emoji,
+          owner,
+          prefObj: p,
+          status: 'waiting',
+          variant: 'firework_burst',
+          cueLabel: '🎆 ゆっくり大玉！5拍目',
+        },
+      ],
     };
   }
-  if (m === 'capital') {
+
+  // =========================================================================
+  // 2. 関東：ナイト球場・バッティング（ストレート / スローカーブ / 剛速球 / 2きゅう連続）
+  // =========================================================================
+  if (theme === 'baseball') {
+    const roll = Math.random();
+    if (!isPractice && stageId >= 2 && roll < 0.36) {
+      const p = pickPref();
+      const q = pickPrompt(p, stageMode);
+      return {
+        roundType: 'slow_curve',
+        activeOwner: owner,
+        warpRegionId,
+        warpLabel,
+        theme,
+        takoyakiAiBeats: [],
+        shisaCues: [],
+        targets: [
+          {
+            id: `bb_curve_${uid}`,
+            launchBeat: 0,
+            haiBeat: 4,
+            hitBeat: 5,
+            kind: 'pref',
+            targetId: p.id,
+            main: q.main,
+            kana: q.kana,
+            sub: q.sub,
+            emoji: p.emoji,
+            owner,
+            prefObj: p,
+            status: 'waiting',
+            variant: 'curve',
+            cueLabel: '🌀 カーブ(ゆっくり)',
+          },
+        ],
+      };
+    }
+    if (!isPractice && stageId >= 2 && roll < 0.7) {
+      const p1 = pickPref();
+      const p2 = pickPref(p1.id);
+      const q1 = pickPrompt(p1, stageMode);
+      const q2 = pickPrompt(p2, stageMode);
+      return {
+        roundType: 'double',
+        activeOwner: owner,
+        warpRegionId,
+        warpLabel,
+        theme,
+        takoyakiAiBeats: [],
+        shisaCues: [],
+        targets: [
+          {
+            id: `bb_d0_${uid}`,
+            launchBeat: 0,
+            haiBeat: 3,
+            hitBeat: 4,
+            kind: 'pref',
+            targetId: p1.id,
+            main: q1.main,
+            kana: q1.kana,
+            sub: q1.sub,
+            emoji: p1.emoji,
+            owner,
+            prefObj: p1,
+            status: 'waiting',
+            variant: 'normal',
+            cueLabel: '1きゅう目',
+          },
+          {
+            id: `bb_d1_${uid}`,
+            launchBeat: 2,
+            haiBeat: 5,
+            hitBeat: 6,
+            kind: 'pref',
+            targetId: p2.id,
+            main: q2.main,
+            kana: q2.kana,
+            sub: q2.sub,
+            emoji: p2.emoji,
+            owner,
+            prefObj: p2,
+            status: 'waiting',
+            variant: 'normal',
+            cueLabel: '2きゅう目',
+          },
+        ],
+      };
+    }
+    const isFast = !isPractice && stageId >= 3 && Math.random() < 0.5;
+    const p = pickPref();
+    const q = pickPrompt(p, stageMode);
     return {
-      main: pref.capital,
-      kana: pref.capitalKana,
-      sub: '県庁所在地',
-      speech: pref.capitalKana,
+      roundType: isFast ? 'fast' : 'normal',
+      activeOwner: owner,
+      warpRegionId,
+      warpLabel,
+      theme,
+      takoyakiAiBeats: [],
+      shisaCues: [],
+      targets: [
+        {
+          id: `bb_${uid}`,
+          launchBeat: isFast ? 1.5 : 0,
+          haiBeat: 3,
+          hitBeat: 4,
+          kind: 'pref',
+          targetId: p.id,
+          main: q.main,
+          kana: q.kana,
+          sub: q.sub,
+          emoji: p.emoji,
+          owner,
+          prefObj: p,
+          status: 'waiting',
+          variant: isFast ? 'fast' : 'normal',
+          cueLabel: isFast ? '⚡ 剛速球' : 'ストレート',
+        },
+      ],
     };
   }
+
+  // =========================================================================
+  // 3. 中部：アルプス・新幹線トンネル・リズム予測（お手本1回→トンネル長が段々短くなる！）
+  // =========================================================================
+  if (theme === 'shinkansen') {
+    const p = pickPref();
+    const q = pickPrompt(p, stageMode);
+
+    // れんしゅう①：透けて見えるお手本（4拍目に到着するリズムと速さを目で覚える！）
+    if (isPractice && roundIndex === 0) {
+      const visibleRatio = 0.56;
+      const launchBeat = 0;
+      const hitBeat = 4;
+      const tunnelEnterBeat =
+        Math.round((launchBeat + (hitBeat - launchBeat) * visibleRatio) * 4) / 4;
+      return {
+        roundType: 'tunnel_predict',
+        activeOwner: owner,
+        warpRegionId,
+        warpLabel,
+        theme,
+        takoyakiAiBeats: [],
+        shisaCues: [],
+        targets: [
+          {
+            id: `sh_demo_${uid}`,
+            launchBeat,
+            haiBeat: -1,
+            hitBeat,
+            kind: 'pref',
+            targetId: p.id,
+            main: q.main,
+            kana: q.kana,
+            sub: q.sub,
+            emoji: p.emoji,
+            owner,
+            prefObj: p,
+            status: 'waiting',
+            variant: 'train_tunnel',
+            tunnelVisibleRatio: visibleRatio,
+            tunnelEnterBeat,
+            isDemoGhost: true,
+            cueLabel: '👀 お手本（透けて見えるよ！）',
+          },
+        ],
+      };
+    }
+
+    // れんしゅう②：同じ速さ・同じトンネルで実際に予測してタッチ！
+    if (isPractice) {
+      const visibleRatio = 0.56;
+      const launchBeat = 0;
+      const hitBeat = 4;
+      const tunnelEnterBeat =
+        Math.round((launchBeat + (hitBeat - launchBeat) * visibleRatio) * 4) / 4;
+      return {
+        roundType: 'tunnel_predict',
+        activeOwner: owner,
+        warpRegionId,
+        warpLabel,
+        theme,
+        takoyakiAiBeats: [],
+        shisaCues: [],
+        targets: [
+          {
+            id: `sh_prac_${uid}`,
+            launchBeat,
+            haiBeat: -1,
+            hitBeat,
+            kind: 'pref',
+            targetId: p.id,
+            main: q.main,
+            kana: q.kana,
+            sub: q.sub,
+            emoji: p.emoji,
+            owner,
+            prefObj: p,
+            status: 'waiting',
+            variant: 'train_tunnel',
+            tunnelVisibleRatio: visibleRatio,
+            tunnelEnterBeat,
+            isDemoGhost: false,
+            cueLabel: '🚇 れんしゅう：4拍目到着！',
+          },
+        ],
+      };
+    }
+
+    // 本番：ラウンド・ステージが進むごとにトンネルに入る前の見える距離が少しずつ短くなる＆速さも変化！
+    const ratios = [0.54, 0.44, 0.34, 0.25];
+    const ratioIdx = Math.min(
+      ratios.length - 1,
+      Math.floor((roundIndex + Math.max(0, stageId - 1)) / 2)
+    );
+    const visibleRatio = ratios[ratioIdx];
+
+    const hitOptions =
+      stageId === 1
+        ? [4, 5]
+        : stageId === 2
+          ? [4, 4.5, 5]
+          : [3.5, 4, 4.5, 5, 5.5];
+    const hitBeat =
+      hitOptions[(roundIndex + Math.floor(Math.random() * hitOptions.length)) % hitOptions.length];
+    const launchBeat = stageId >= 3 && roundIndex % 3 === 2 ? 0.5 : 0;
+    const tunnelEnterBeat =
+      Math.round((launchBeat + (hitBeat - launchBeat) * visibleRatio) * 4) / 4;
+
+    const cueLabel =
+      visibleRatio <= 0.26
+        ? '🚇 超短！一瞬で見抜け！'
+        : visibleRatio <= 0.36
+          ? '🚇 みじかめ予測！'
+          : hitBeat <= 4
+            ? '🚇 スピード予測！'
+            : '🚇 ゆっくり長距離！';
+
+    return {
+      roundType: 'tunnel_predict',
+      activeOwner: owner,
+      warpRegionId,
+      warpLabel,
+      theme,
+      takoyakiAiBeats: [],
+      shisaCues: [],
+      targets: [
+        {
+          id: `sh_tun_${uid}`,
+          launchBeat,
+          haiBeat: -1,
+          hitBeat,
+          kind: 'pref',
+          targetId: p.id,
+          main: q.main,
+          kana: q.kana,
+          sub: q.sub,
+          emoji: p.emoji,
+          owner,
+          prefObj: p,
+          status: 'waiting',
+          variant: 'train_tunnel',
+          tunnelVisibleRatio: visibleRatio,
+          tunnelEnterBeat,
+          isDemoGhost: false,
+          cueLabel,
+        },
+      ],
+    };
+  }
+
+  // =========================================================================
+  // 4. 近畿：変則たこ焼きリレー（2個裏拍 / 3個タタン裏拍 / 4個W返し / 4個ノーマル）
+  // =========================================================================
+  if (theme === 'takoyaki') {
+    const patIdx = isPractice ? roundIndex % 2 : (roundIndex + Math.floor(Math.random() * 3)) % 4;
+    const p1 = pickPref();
+    const q1 = pickPrompt(p1, stageMode);
+
+    if (patIdx === 1) {
+      // 2個・裏拍リレー（店員① Beat 2 → はいっ！Beat 3 → キミ② Beat 4.5）
+      return {
+        roundType: 'takoyaki_offbeat2',
+        activeOwner: owner,
+        warpRegionId,
+        warpLabel,
+        theme,
+        takoyakiAiBeats: [2],
+        shisaCues: [],
+        targets: [
+          {
+            id: `tk_2off_${uid}`,
+            launchBeat: 0,
+            haiBeat: 3,
+            hitBeat: 4.5,
+            kind: 'pref',
+            targetId: p1.id,
+            main: q1.main,
+            kana: q1.kana,
+            sub: q1.sub,
+            emoji: p1.emoji,
+            owner,
+            prefObj: p1,
+            status: 'waiting',
+            variant: 'takoyaki_relay',
+            totalSlots: 2,
+            cueLabel: '2個・裏拍(ン・クルッ!)',
+          },
+        ],
+      };
+    }
+
+    if (patIdx === 2) {
+      // 3個・タタン裏拍（店員① Beat 0, 店員② Beat 1.5 → はいっ！Beat 3 → キミ③ Beat 4.5）
+      return {
+        roundType: 'takoyaki_syncopated3',
+        activeOwner: owner,
+        warpRegionId,
+        warpLabel,
+        theme,
+        takoyakiAiBeats: [0, 1.5],
+        shisaCues: [],
+        targets: [
+          {
+            id: `tk_3sync_${uid}`,
+            launchBeat: 0,
+            haiBeat: 3,
+            hitBeat: 4.5,
+            kind: 'pref',
+            targetId: p1.id,
+            main: q1.main,
+            kana: q1.kana,
+            sub: q1.sub,
+            emoji: p1.emoji,
+            owner,
+            prefObj: p1,
+            status: 'waiting',
+            variant: 'takoyaki_relay',
+            totalSlots: 3,
+            cueLabel: '3個・タ・タン→裏拍！',
+          },
+        ],
+      };
+    }
+
+    if (patIdx === 3 && !isPractice) {
+      // 4個・W裏拍リレー（店員①② Beats 0, 1 → キミ③ Beat 4 & キミ④ Beat 4.5）
+      const p2 = pickPref(p1.id);
+      const q2 = pickPrompt(p2, stageMode);
+      return {
+        roundType: 'takoyaki_double_offbeat',
+        activeOwner: owner,
+        warpRegionId,
+        warpLabel,
+        theme,
+        takoyakiAiBeats: [0, 1],
+        shisaCues: [],
+        targets: [
+          {
+            id: `tk_w0_${uid}`,
+            launchBeat: 0,
+            haiBeat: 3,
+            hitBeat: 4,
+            kind: 'pref',
+            targetId: p1.id,
+            main: q1.main,
+            kana: q1.kana,
+            sub: q1.sub,
+            emoji: p1.emoji,
+            owner,
+            prefObj: p1,
+            status: 'waiting',
+            variant: 'takoyaki_relay',
+            totalSlots: 4,
+            cueLabel: '4個・Wクルッ①(4拍)',
+          },
+          {
+            id: `tk_w1_${uid}`,
+            launchBeat: 1.5,
+            haiBeat: 3,
+            hitBeat: 4.5,
+            kind: 'pref',
+            targetId: p2.id,
+            main: q2.main,
+            kana: q2.kana,
+            sub: q2.sub,
+            emoji: p2.emoji,
+            owner,
+            prefObj: p2,
+            status: 'waiting',
+            variant: 'takoyaki_relay',
+            totalSlots: 4,
+            cueLabel: '4個・Wクルッ②(4.5拍)',
+          },
+        ],
+      };
+    }
+
+    // 4個・ノーマルリレー
+    return {
+      roundType: 'takoyaki_wave',
+      activeOwner: owner,
+      warpRegionId,
+      warpLabel,
+      theme,
+      takoyakiAiBeats: [0, 1, 2],
+      shisaCues: [],
+      targets: [
+        {
+          id: `tk_4_${uid}`,
+          launchBeat: 0,
+          haiBeat: 3,
+          hitBeat: 4,
+          kind: 'pref',
+          targetId: p1.id,
+          main: q1.main,
+          kana: q1.kana,
+          sub: q1.sub,
+          emoji: p1.emoji,
+          owner,
+          prefObj: p1,
+          status: 'waiting',
+          variant: 'takoyaki_relay',
+          totalSlots: 4,
+          cueLabel: '店員①②③→キミ④！',
+        },
+      ],
+    };
+  }
+
+  // =========================================================================
+  // 5. 中国：どんぶらこ・3レーン同時川ながれ仕分け（桃＋どんぶり複数混在！）
+  // =========================================================================
+  if (theme === 'peach') {
+    const lanes = shuffleArray([0, 1, 2]);
+    const patIdx = isPractice ? roundIndex % 2 : (roundIndex + Math.floor(Math.random() * 3)) % 5;
+
+    if (patIdx === 0) {
+      // 3レーン同時：1桃 + 2どんぶり（当たりレーンを見抜いてタップ！）
+      const p = pickPref();
+      const q = pickPrompt(p, stageMode);
+      return {
+        roundType: 'river_sort',
+        activeOwner: owner,
+        warpRegionId,
+        warpLabel,
+        theme,
+        takoyakiAiBeats: [],
+        shisaCues: [],
+        targets: [
+          {
+            id: `rv_peach_${uid}`,
+            launchBeat: 0,
+            haiBeat: 3,
+            hitBeat: 4,
+            kind: 'pref',
+            targetId: p.id,
+            main: q.main,
+            kana: q.kana,
+            sub: q.sub,
+            emoji: p.emoji,
+            owner,
+            prefObj: p,
+            status: 'waiting',
+            variant: 'normal',
+            laneIndex: lanes[0],
+            cueLabel: '当たり桃！',
+          },
+          {
+            id: `rv_bowl1_${uid}`,
+            launchBeat: 0,
+            haiBeat: 3,
+            hitBeat: 4,
+            kind: 'pref',
+            targetId: p.id,
+            main: 'どんぶり',
+            kana: 'おすな！',
+            sub: 'ハズレ',
+            emoji: '🥣',
+            owner,
+            status: 'waiting',
+            variant: 'fake_bowl',
+            isFake: true,
+            laneIndex: lanes[1],
+          },
+          {
+            id: `rv_bowl2_${uid}`,
+            launchBeat: 0,
+            haiBeat: 3,
+            hitBeat: 4,
+            kind: 'pref',
+            targetId: p.id,
+            main: 'どんぶり',
+            kana: 'おすな！',
+            sub: 'ハズレ',
+            emoji: '🥣',
+            owner,
+            status: 'waiting',
+            variant: 'fake_bowl',
+            isFake: true,
+            laneIndex: lanes[2],
+          },
+        ],
+      };
+    }
+
+    if (patIdx === 1) {
+      // フェイント「全部どんぶり！」（3レーン全部ハズレ＝押さずにスルー！）
+      const p = pickPref();
+      return {
+        roundType: 'river_all_fake',
+        activeOwner: owner,
+        warpRegionId,
+        warpLabel,
+        theme,
+        takoyakiAiBeats: [],
+        shisaCues: [],
+        targets: lanes.map((ln, idx) => ({
+          id: `rv_allfake_${uid}_${idx}`,
+          launchBeat: 0,
+          haiBeat: 3,
+          hitBeat: 4,
+          kind: 'pref',
+          targetId: p.id,
+          main: 'どんぶり',
+          kana: 'おすな！',
+          sub: '全部ハズレ',
+          emoji: '🥣',
+          owner,
+          status: 'waiting',
+          variant: 'fake_bowl',
+          isFake: true,
+          laneIndex: ln,
+        })),
+      };
+    }
+
+    if (patIdx === 2) {
+      // 時間差仕分け：先頭どんぶり(Beat 4 スルー) → 1.5拍後に本物の桃(Beat 5.5 タップ！)
+      const p = pickPref();
+      const q = pickPrompt(p, stageMode);
+      return {
+        roundType: 'river_sort',
+        activeOwner: owner,
+        warpRegionId,
+        warpLabel,
+        theme,
+        takoyakiAiBeats: [],
+        shisaCues: [],
+        targets: [
+          {
+            id: `rv_stfake_${uid}`,
+            launchBeat: 0,
+            haiBeat: 3,
+            hitBeat: 4,
+            kind: 'pref',
+            targetId: p.id,
+            main: 'どんぶり',
+            kana: 'まだおすな！',
+            sub: '先頭ハズレ',
+            emoji: '🥣',
+            owner,
+            status: 'waiting',
+            variant: 'fake_bowl',
+            isFake: true,
+            laneIndex: lanes[0],
+          },
+          {
+            id: `rv_streal_${uid}`,
+            launchBeat: 1.5,
+            haiBeat: 4.5,
+            hitBeat: 5.5,
+            kind: 'pref',
+            targetId: p.id,
+            main: q.main,
+            kana: q.kana,
+            sub: q.sub,
+            emoji: p.emoji,
+            owner,
+            prefObj: p,
+            status: 'waiting',
+            variant: 'normal',
+            laneIndex: lanes[1],
+            cueLabel: '5.5拍の本物桃！',
+          },
+        ],
+      };
+    }
+
+    if (patIdx === 3) {
+      // 2桃(時間差：Beat 4 & Beat 5.5) + 1おじゃまどんぶり！
+      const p1 = pickPref();
+      const p2 = pickPref(p1.id);
+      const q1 = pickPrompt(p1, stageMode);
+      const q2 = pickPrompt(p2, stageMode);
+      return {
+        roundType: 'river_sort',
+        activeOwner: owner,
+        warpRegionId,
+        warpLabel,
+        theme,
+        takoyakiAiBeats: [],
+        shisaCues: [],
+        targets: [
+          {
+            id: `rv_2p0_${uid}`,
+            launchBeat: 0,
+            haiBeat: 3,
+            hitBeat: 4,
+            kind: 'pref',
+            targetId: p1.id,
+            main: q1.main,
+            kana: q1.kana,
+            sub: q1.sub,
+            emoji: p1.emoji,
+            owner,
+            prefObj: p1,
+            status: 'waiting',
+            variant: 'normal',
+            laneIndex: lanes[0],
+            cueLabel: '① 4拍桃！',
+          },
+          {
+            id: `rv_2p_decoy_${uid}`,
+            launchBeat: 0,
+            haiBeat: 3,
+            hitBeat: 4,
+            kind: 'pref',
+            targetId: p1.id,
+            main: 'どんぶり',
+            kana: 'おすな！',
+            sub: 'おじゃま',
+            emoji: '🥣',
+            owner,
+            status: 'waiting',
+            variant: 'fake_bowl',
+            isFake: true,
+            laneIndex: lanes[1],
+          },
+          {
+            id: `rv_2p1_${uid}`,
+            launchBeat: 1.5,
+            haiBeat: 4.5,
+            hitBeat: 5.5,
+            kind: 'pref',
+            targetId: p2.id,
+            main: q2.main,
+            kana: q2.kana,
+            sub: q2.sub,
+            emoji: p2.emoji,
+            owner,
+            prefObj: p2,
+            status: 'waiting',
+            variant: 'normal',
+            laneIndex: lanes[2],
+            cueLabel: '② 5.5拍桃！',
+          },
+        ],
+      };
+    }
+
+    // デカ桃2回わり + おじゃまどんぶり
+    const p = pickPref();
+    const q = pickPrompt(p, stageMode);
+    return {
+      roundType: 'double_peach',
+      activeOwner: owner,
+      warpRegionId,
+      warpLabel,
+      theme,
+      takoyakiAiBeats: [],
+      shisaCues: [],
+      targets: [
+        {
+          id: `pc_1_${uid}`,
+          launchBeat: 0,
+          haiBeat: 3,
+          hitBeat: 4,
+          kind: 'pref',
+          targetId: p.id,
+          main: q.main,
+          kana: q.kana,
+          sub: q.sub,
+          emoji: p.emoji,
+          owner,
+          prefObj: p,
+          status: 'waiting',
+          variant: 'big_peach_1',
+          laneIndex: lanes[0],
+          cueLabel: '① まず割る！',
+        },
+        {
+          id: `pc_dec_${uid}`,
+          launchBeat: 0,
+          haiBeat: 3,
+          hitBeat: 4,
+          kind: 'pref',
+          targetId: p.id,
+          main: 'どんぶり',
+          kana: 'おすな！',
+          sub: 'ハズレ',
+          emoji: '🥣',
+          owner,
+          status: 'waiting',
+          variant: 'fake_bowl',
+          isFake: true,
+          laneIndex: lanes[2],
+        },
+        {
+          id: `pc_2_${uid}`,
+          launchBeat: 0,
+          haiBeat: 5,
+          hitBeat: 6,
+          kind: 'pref',
+          targetId: p.id,
+          main: q.main,
+          kana: q.kana,
+          sub: q.sub,
+          emoji: p.emoji,
+          owner,
+          prefObj: p,
+          status: 'waiting',
+          variant: 'big_peach_2',
+          laneIndex: lanes[0],
+          cueLabel: '② 中身ゲット！',
+        },
+      ],
+    };
+  }
+
+  // =========================================================================
+  // 6. 四国：さぬきうどん・5パターン手拍子コピー！（リングなし・聴いて真似！）
+  // =========================================================================
+  if (theme === 'udon') {
+    const p = pickPref();
+    const q = pickPrompt(p, stageMode);
+    const maxPat = isPractice ? 2 : stageId === 1 ? 3 : UDON_PATTERNS.length;
+    const patIdx = isPractice
+      ? roundIndex % 2
+      : (roundIndex + Math.floor(Math.random() * 2)) % maxPat;
+    const pat = UDON_PATTERNS[patIdx];
+
+    return {
+      roundType: 'triplet_udon',
+      activeOwner: owner,
+      warpRegionId,
+      warpLabel,
+      theme,
+      takoyakiAiBeats: [],
+      shisaCues: [],
+      targets: pat.beats.map((lb, idx) => ({
+        id: `udon_${uid}_${idx}`,
+        launchBeat: lb,
+        haiBeat: 3,
+        hitBeat: lb + 4,
+        kind: 'pref',
+        targetId: p.id,
+        main: q.main,
+        kana: q.kana,
+        sub: q.sub,
+        emoji: p.emoji,
+        owner,
+        prefObj: p,
+        status: 'waiting',
+        variant: 'udon_chop',
+        cueLabel: pat.label,
+      })),
+    };
+  }
+
+  // =========================================================================
+  // 7. 九州・沖縄：シーサーかけ声マネっこ！（聴いた言葉と同じリズムで押す！）
+  // =========================================================================
+  const p = pickPref();
+  const q = pickPrompt(p, stageMode);
+  const maxShisa = isPractice ? 2 : stageId === 1 ? 3 : SHISA_PATTERNS.length;
+  const shisaIdx = isPractice
+    ? roundIndex % 2
+    : (roundIndex + Math.floor(Math.random() * 2)) % maxShisa;
+  const sPat = SHISA_PATTERNS[shisaIdx];
+
   return {
-    main: pref.specialty,
-    kana: pref.specialtyKana,
-    sub: '名産・名所',
-    speech: pref.specialtyKana,
+    roundType: 'shisa_dance',
+    activeOwner: owner,
+    warpRegionId,
+    warpLabel,
+    theme,
+    takoyakiAiBeats: [],
+    shisaCues: sPat.cues,
+    targets: sPat.cues.map((cue, idx) => ({
+      id: `shisa_${uid}_${idx}`,
+      launchBeat: cue.beat,
+      haiBeat: 3,
+      hitBeat: cue.beat + 4,
+      kind: 'pref',
+      targetId: p.id,
+      main: q.main,
+      kana: q.kana,
+      sub: q.sub,
+      emoji: p.emoji,
+      owner,
+      prefObj: p,
+      status: 'waiting',
+      variant: 'shisa_dance',
+      cueLabel: sPat.label,
+    })),
   };
 }
 
-const QUARTER_PATTERNS: number[][] = [
-  [0, 2],
-  [0, 1, 2],
-  [1, 3],
-];
-
-const SYNCOPATED_PATTERNS: number[][] = [
-  [0, 1.5, 2], // リズム天国風「タ・タ・タン！」
-  [0, 2, 2.5], // 「タン・タタ！」
-  [0, 1, 2],
-  [1, 3],
-];
-
-function buildRoundCalls(
+function buildRoundTargets(
   regionId: RegionId,
   stageId: number,
   stageMode: 'name' | 'capital' | 'specialty' | 'mix',
   isPractice: boolean,
   playMode: PlayMode,
-  roundIndex: number
+  roundIndex: number,
+  lastAllJapanRegionId: Exclude<RegionId, 'all_japan'> | null
 ): BuiltRound {
+  const regionInfo = REGIONS.find((r) => r.id === regionId);
+  const baseTheme: MinigameTheme =
+    regionInfo && regionInfo.minigameTheme !== 'medley'
+      ? regionInfo.minigameTheme
+      : ALL_THEMES[roundIndex % ALL_THEMES.length];
+
   const owner: 1 | 2 =
     playMode === 'coop_relay' || playMode === 'coop_sync'
       ? roundIndex % 2 === 0
@@ -138,125 +1196,71 @@ function buildRoundCalls(
         : 2
       : 1;
 
-  // =========================================================================
-  // 全国制覇リミックス：無理な反応中ズームをなくし、
-  // 「地方ダーツ（全図）」と「事前ワープズーム（地方拡大）」を交互に楽しくプレイ！
-  // =========================================================================
+  // 全国制覇メドレー：地方をタッチ -> 次の出題はその地方へワープ＆その地方のミニゲーム！
   if (regionId === 'all_japan') {
     const subRegs = REGIONS.filter((r) => r.id !== 'all_japan');
 
-    // 偶数ラウンド：日本全体の地図から 2つの地方をリズムよくタッチ！
     if (roundIndex % 2 === 0) {
-      const r1 = subRegs[Math.floor(Math.random() * subRegs.length)];
-      let r2 = subRegs[Math.floor(Math.random() * subRegs.length)];
-      while (r2.id === r1.id) {
-        r2 = subRegs[Math.floor(Math.random() * subRegs.length)];
-      }
+      const candidates = lastAllJapanRegionId
+        ? subRegs.filter((r) => r.id !== lastAllJapanRegionId)
+        : subRegs;
+      const r1 = candidates[Math.floor(Math.random() * candidates.length)];
+
       return {
         roundType: 'normal',
         activeOwner: owner,
         warpRegionId: null,
         warpLabel: null,
-        pattern: [
+        theme: 'shinkansen',
+        takoyakiAiBeats: [],
+        shisaCues: [],
+        targets: [
           {
-            beat: 0,
+            id: `r${roundIndex}_0_${Date.now()}`,
+            launchBeat: 0,
+            haiBeat: 3,
+            hitBeat: 4,
             kind: 'region',
             targetId: r1.id,
             main: r1.shortName,
             kana: r1.kana,
-            sub: '1ぱく目：地方',
+            sub: 'つぎはココへ行くよ！',
             emoji: r1.emoji,
             owner,
             regionObj: r1,
-            speechText: r1.kana,
-          },
-          {
-            beat: 2,
-            kind: 'region',
-            targetId: r2.id,
-            main: r2.shortName,
-            kana: r2.kana,
-            sub: '3ぱく目：地方',
-            emoji: r2.emoji,
-            owner,
-            regionObj: r2,
-            speechText: r2.kana,
+            status: 'waiting',
+            variant: 'train_cross',
+            laneIndex: 1,
+            partnerLaneIndex: 1,
+            cueLabel: '全国メドレー',
           },
         ],
       };
     }
 
-    // 奇数ラウンド：コール開始と同時にその地方へ事前ワープ！ゆっくり見つけてタッチ！
-    const chosenReg = subRegs[Math.floor(Math.random() * subRegs.length)];
+    const chosenReg =
+      subRegs.find((r) => r.id === lastAllJapanRegionId) ||
+      subRegs[Math.floor(Math.random() * subRegs.length)];
     const regPrefs = PREFECTURES.filter((p) => p.region === chosenReg.id);
-    const p1 = regPrefs[Math.floor(Math.random() * regPrefs.length)];
-    let p2 = regPrefs[Math.floor(Math.random() * regPrefs.length)];
-    if (regPrefs.length > 1 && Math.random() < 0.7) {
-      while (p2.id === p1.id) p2 = regPrefs[Math.floor(Math.random() * regPrefs.length)];
-    }
-
-    const q1 = pickPrompt(p1, stageMode);
-    const q2 = pickPrompt(p2, stageMode);
     const warpId = chosenReg.id as Exclude<RegionId, 'all_japan'>;
+    const regTheme: MinigameTheme =
+      chosenReg.minigameTheme !== 'medley' ? chosenReg.minigameTheme : 'fireworks';
 
-    // 練習中は1問だけ、本番は[0, 2]の2問で無理なく楽しく！
-    const items: CallItem[] = isPractice
-      ? [
-          {
-            beat: 0,
-            kind: 'pref',
-            targetId: p1.id,
-            main: q1.main,
-            kana: q1.kana,
-            sub: `1ぱく目：${q1.sub}`,
-            emoji: p1.emoji,
-            owner,
-            prefObj: p1,
-            speechText: q1.speech,
-          },
-        ]
-      : [
-          {
-            beat: 0,
-            kind: 'pref',
-            targetId: p1.id,
-            main: q1.main,
-            kana: q1.kana,
-            sub: `1ぱく目：${q1.sub}`,
-            emoji: p1.emoji,
-            owner,
-            prefObj: p1,
-            speechText: q1.speech,
-          },
-          {
-            beat: 2,
-            kind: 'pref',
-            targetId: p2.id,
-            main: q2.main,
-            kana: q2.kana,
-            sub: `3ぱく目：${q2.sub}`,
-            emoji: p2.emoji,
-            owner,
-            prefObj: p2,
-            speechText: q2.speech,
-          },
-        ];
-
-    return {
-      roundType: 'normal',
-      activeOwner: owner,
-      warpRegionId: warpId,
-      warpLabel: `${chosenReg.emoji} ${chosenReg.shortName}へ ワープ！`,
-      pattern: items,
-    };
+    return buildThemeRound(
+      regTheme,
+      regPrefs,
+      stageId,
+      stageMode,
+      isPractice,
+      owner,
+      roundIndex,
+      warpId,
+      `${chosenReg.emoji} ${chosenReg.shortName}へ ワープ！`
+    );
   }
 
-  // =========================================================================
-  // 各地方モード
-  // =========================================================================
   const regPrefs = PREFECTURES.filter((p) => p.region === regionId);
 
-  // 2人でシンクロ協力モード：奇数ラウンドはシンクロチャンス！
   const isSyncRound =
     playMode === 'coop_sync' && !isPractice && roundIndex % 2 === 1 && regPrefs.length >= 2;
 
@@ -268,115 +1272,65 @@ function buildRoundCalls(
     }
     const q1 = pickPrompt(p1, stageMode);
     const q2 = pickPrompt(p2, stageMode);
+
     return {
       roundType: 'sync',
       activeOwner: 'both',
       warpRegionId: regionId,
       warpLabel: null,
-      pattern: [
+      theme: baseTheme,
+      takoyakiAiBeats: [],
+      shisaCues: [],
+      targets: [
         {
-          beat: 0,
+          id: `r${roundIndex}_p1_${Date.now()}`,
+          launchBeat: 0,
+          haiBeat: 3,
+          hitBeat: 4,
           kind: 'pref',
           targetId: p1.id,
           main: q1.main,
           kana: q1.kana,
-          sub: '1P 青をタッチ！',
+          sub: q1.sub,
           emoji: p1.emoji,
           owner: 1,
           prefObj: p1,
-          speechText: q1.speech,
+          status: 'waiting',
+          laneIndex: 0,
+          partnerLaneIndex: 0,
         },
         {
-          beat: 2,
+          id: `r${roundIndex}_p2_${Date.now()}`,
+          launchBeat: 0,
+          haiBeat: 3,
+          hitBeat: 4,
           kind: 'pref',
           targetId: p2.id,
           main: q2.main,
           kana: q2.kana,
-          sub: '2P 赤をタッチ！',
+          sub: q2.sub,
           emoji: p2.emoji,
           owner: 2,
           prefObj: p2,
-          speechText: q2.speech,
+          status: 'waiting',
+          laneIndex: 2,
+          partnerLaneIndex: 2,
         },
       ],
     };
   }
 
-  // リズム天国風「おなじ県を3連打（タ・タ・タン！）」イベント（Stage 2以降でたまに発生）
-  const doTripleSame = !isPractice && stageId >= 2 && Math.random() < 0.28;
-  if (doTripleSame) {
-    const p = regPrefs[Math.floor(Math.random() * regPrefs.length)];
-    const q = pickPrompt(p, stageMode);
-    const beats = stageId >= 3 ? [0, 1.5, 2] : [0, 1, 2];
-    return {
-      roundType: 'normal',
-      activeOwner: owner,
-      warpRegionId: regionId,
-      warpLabel: null,
-      pattern: beats.map((b, idx) => ({
-        beat: b,
-        kind: 'pref',
-        targetId: p.id,
-        main: idx === 0 ? q.main : 'おなじ県！',
-        kana: idx === 0 ? q.kana : `${idx + 1}かいめ！`,
-        sub: idx === 0 ? `3れん打！${q.sub}` : `${idx + 1}つめの拍`,
-        emoji: p.emoji,
-        owner,
-        prefObj: p,
-        speechText: idx === 0 ? `${q.speech}、3回！` : '',
-      })),
-    };
-  }
-
-  const beatsPool = isPractice
-    ? [[0, 2]]
-    : stageId >= 3
-      ? SYNCOPATED_PATTERNS
-      : QUARTER_PATTERNS;
-  const beats = beatsPool[Math.floor(Math.random() * beatsPool.length)];
-
-  const picked: Prefecture[] = [];
-  const repeatFirst = beats.length >= 2 && Math.random() < 0.42;
-  beats.forEach((_, idx) => {
-    let p: Prefecture;
-    if (idx === 1 && repeatFirst) {
-      p = picked[0];
-    } else {
-      p = regPrefs[Math.floor(Math.random() * regPrefs.length)];
-      if (picked.length > 0 && regPrefs.length > 1 && Math.random() < 0.72) {
-        while (p.id === picked[picked.length - 1].id) {
-          p = regPrefs[Math.floor(Math.random() * regPrefs.length)];
-        }
-      }
-    }
-    picked.push(p);
-  });
-
-  const pattern: CallItem[] = beats.map((b, idx) => {
-    const p = picked[idx];
-    const q = pickPrompt(p, stageMode);
-    const beatNumText = Number.isInteger(b) ? `${b + 1}ぱく目` : `${Math.floor(b) + 1}・うら`;
-    return {
-      beat: b,
-      kind: 'pref',
-      targetId: p.id,
-      main: q.main,
-      kana: q.kana,
-      sub: `${beatNumText}：${q.sub}`,
-      emoji: p.emoji,
-      owner,
-      prefObj: p,
-      speechText: q.speech,
-    };
-  });
-
-  return {
-    roundType: 'normal',
-    activeOwner: owner,
-    warpRegionId: regionId,
-    warpLabel: null,
-    pattern,
-  };
+  return buildThemeRound(
+    baseTheme,
+    regPrefs,
+    stageId,
+    stageMode,
+    isPractice,
+    owner,
+    roundIndex,
+    regionId,
+    null
+  );
 }
 
 function spawnFloatingPopup(x: number, y: number, text: string, color: string) {
@@ -404,9 +1358,7 @@ export const PlayScreen: React.FC<PlayScreenProps> = ({
   playMode,
   speedMode,
   muted,
-  voiceEnabled,
   onToggleMute,
-  onToggleVoice,
   onQuit,
   onFinish,
 }) => {
@@ -417,18 +1369,25 @@ export const PlayScreen: React.FC<PlayScreenProps> = ({
   const speedMult = speedMode === 'slow' ? 0.85 : speedMode === 'fast' ? 1.14 : 1;
   const bpm = Math.round((song.baseBpm + stage.bpmOffset) * speedMult);
 
-  // UI Display states
-  const [phase, setPhase] = useState<CyclePhase>('intro');
+  const initialTheme: MinigameTheme =
+    region.minigameTheme !== 'medley' ? region.minigameTheme : 'shinkansen';
+
+  const [phase, setPhase] = useState<EnginePhase>('intro');
   const [isPractice, setIsPractice] = useState(true);
   const [roundIndex, setRoundIndex] = useState(0);
   const [roundType, setRoundType] = useState<RoundType>('normal');
   const [activeOwner, setActiveOwner] = useState<1 | 2 | 'both'>(1);
-  const [pattern, setPattern] = useState<CallItem[]>([]);
-  const [hits, setHits] = useState<boolean[]>([]);
-  const [activeBeat, setActiveBeat] = useState<number>(-1);
-  const [stepProgressPct, setStepProgressPct] = useState<number>(0);
-  const [activeCallIdx, setActiveCallIdx] = useState<number>(-1);
+  const [activeTheme, setActiveTheme] = useState<MinigameTheme>(initialTheme);
+  const [targets, setTargets] = useState<PitchTarget[]>([]);
+  const [haiFlashNonce, setHaiFlashNonce] = useState(0);
   const [beatTick, setBeatTick] = useState(0);
+  const [activeBeat, setActiveBeat] = useState(-1);
+  const [relBarState, setRelBarState] = useState(0);
+  const [exactBeatState, setExactBeatState] = useState(0);
+  const [takoyakiAiFlips, setTakoyakiAiFlips] = useState(0);
+  const [shisaPoseStep, setShisaPoseStep] = useState(0);
+  const [shisaWord, setShisaWord] = useState('');
+  const [shisaCues, setShisaCues] = useState<ShisaCueStep[]>([]);
 
   const [score, setScore] = useState(0);
   const [combo, setCombo] = useState(0);
@@ -445,18 +1404,22 @@ export const PlayScreen: React.FC<PlayScreenProps> = ({
     timestamp: 0,
   });
 
+  const totalRounds =
+    regionId === 'all_japan' ? Math.max(6, stage.rounds + (stage.rounds % 2)) : stage.rounds;
+
   const stateRef = useRef<MutableEngineState>({
     active: true,
     phase: 'intro',
     isPractice: true,
     roundIndex: 0,
-    totalRounds: stage.rounds,
+    totalRounds,
     roundType: 'normal',
     activeOwner: 1,
+    activeTheme: initialTheme,
     warpRegionId: null,
-    pattern: [],
-    hits: [],
-    responseStartPerf: 0,
+    targets: [],
+    takoyakiAiBeats: [],
+    shisaCues: [],
     score: 0,
     combo: 0,
     maxCombo: 0,
@@ -472,6 +1435,8 @@ export const PlayScreen: React.FC<PlayScreenProps> = ({
     inFeverFinale: false,
     feverEndBar: 0,
     quarterMs: Math.round(60000 / bpm),
+    roundEvaluated: false,
+    lastAllJapanRegionId: null,
   });
 
   const finishCalledRef = useRef(false);
@@ -502,7 +1467,7 @@ export const PlayScreen: React.FC<PlayScreenProps> = ({
     musicEngine.stop();
 
     const accuracy =
-      st.totalNotes > 0 ? Math.round((st.hitNotes / st.totalNotes) * 100) : 100;
+      st.totalNotes > 0 ? Math.min(100, Math.round((st.hitNotes / st.totalNotes) * 100)) : 100;
     const stars = accuracy >= 85 ? 3 : accuracy >= 60 ? 2 : 1;
 
     musicEngine.playStageClearFanfare(stars);
@@ -524,30 +1489,39 @@ export const PlayScreen: React.FC<PlayScreenProps> = ({
     const st = stateRef.current;
     st.active = true;
     finishCalledRef.current = false;
-    musicEngine.warmupSpeech();
 
-    const startNextRoundData = (practiceFlag: boolean, nextIdx: number) => {
-      const built = buildRoundCalls(
+    const prepareRound = (practiceFlag: boolean, nextIdx: number) => {
+      const built = buildRoundTargets(
         regionId,
         stageId,
         stage.mode,
         practiceFlag,
         playMode,
-        nextIdx
+        nextIdx,
+        st.lastAllJapanRegionId
       );
-      st.pattern = built.pattern;
-      st.hits = built.pattern.map(() => false);
+      if (regionId === 'all_japan' && nextIdx % 2 === 0 && built.targets[0]?.kind === 'region') {
+        st.lastAllJapanRegionId = built.targets[0].targetId as Exclude<RegionId, 'all_japan'>;
+      }
+      st.targets = built.targets;
       st.roundType = built.roundType;
       st.activeOwner = built.activeOwner;
       st.warpRegionId = built.warpRegionId;
+      st.activeTheme = built.theme;
+      st.takoyakiAiBeats = built.takoyakiAiBeats;
+      st.shisaCues = built.shisaCues;
+      st.roundEvaluated = false;
 
-      setPattern(built.pattern);
-      setHits(st.hits);
+      setTargets(built.targets);
       setRoundType(built.roundType);
       setActiveOwner(built.activeOwner);
-      setActiveCallIdx(-1);
+      setActiveTheme(built.theme);
       setZoomRegionId(built.warpRegionId);
       setWarpLabel(built.warpLabel);
+      setTakoyakiAiFlips(0);
+      setShisaPoseStep(0);
+      setShisaWord(built.shisaCues[0]?.syllable ?? '');
+      setShisaCues(built.shisaCues);
 
       let nextSection: SongSectionName = 'verse';
       if (!practiceFlag) {
@@ -560,31 +1534,25 @@ export const PlayScreen: React.FC<PlayScreenProps> = ({
 
     const handleStep = (ev: StepEventInfo) => {
       if (!st.active) return;
-
       const { step16, beat, isQuarter, barIndex, perfTime } = ev;
-
-      setStepProgressPct(Math.round(((step16 + 1) / 16) * 100));
 
       if (isQuarter) {
         setBeatTick((t) => t + 1);
         setActiveBeat(beat);
       }
 
-      // Intro (bars 0 and 1)
       if (barIndex < 2) {
         if (barIndex === 0 && step16 === 0) {
           st.phase = 'intro';
           setPhase('intro');
           musicEngine.setSection('intro');
         }
-        // Pickup "せーのっ！" on bar 1 beat 3
         if (barIndex === 1 && step16 === 8) {
           musicEngine.playSenoCue();
         }
         return;
       }
 
-      // Fever Finale!
       if (st.inFeverFinale) {
         if (barIndex >= st.feverEndBar) {
           completeGame();
@@ -593,7 +1561,6 @@ export const PlayScreen: React.FC<PlayScreenProps> = ({
         return;
       }
 
-      // Handle practice skip request at clean bar boundary
       if (st.skipRequested && step16 === 0) {
         st.skipRequested = false;
         st.isPractice = false;
@@ -601,100 +1568,237 @@ export const PlayScreen: React.FC<PlayScreenProps> = ({
         st.cycleBaseBar = barIndex;
         setIsPractice(false);
         setRoundIndex(0);
-        startNextRoundData(false, 0);
+        prepareRound(false, 0);
       }
 
-      const relBar = (barIndex - st.cycleBaseBar) % 4;
-
-      // Bar 0 of cycle: CALL
-      if (relBar === 0) {
-        if (step16 === 0) {
-          if (st.pattern.length === 0) {
-            startNextRoundData(st.isPractice, st.roundIndex);
-          }
-          st.phase = 'call';
-          setPhase('call');
-          setActiveCallIdx(-1);
-
-          const speechPhrase = st.pattern
-            .map((c) => c.speechText)
-            .filter(Boolean)
-            .join('、');
-          if (speechPhrase) {
-            musicEngine.speakJapanese(speechPhrase, bpm > 116 ? 1.24 : 1.12);
-          }
-        }
-
-        const exactBeatPos = step16 / 4;
-        const matchIdx = st.pattern.findIndex((p) => Math.abs(p.beat - exactBeatPos) < 0.01);
-        if (matchIdx !== -1) {
-          const item = st.pattern[matchIdx];
-          setActiveCallIdx(matchIdx);
-          musicEngine.playCallPing(item.beat, st.roundType === 'sync');
-
-          if (st.isPractice || st.roundType === 'sync') {
-            triggerGuideFlash(item.targetId, st.quarterMs * 0.85);
-          }
-        }
+      const relBar = (barIndex - st.cycleBaseBar) % 2;
+      const absBeatInCycle = relBar * 4 + step16 / 4;
+      if (step16 === 0) {
+        setRelBarState(relBar);
+      }
+      if (step16 % 2 === 0) {
+        setExactBeatState(absBeatInCycle);
       }
 
-      // Bar 1 of cycle: HAI! GAP
-      else if (relBar === 1) {
-        if (step16 === 0) {
-          st.phase = 'hai_gap';
-          setPhase('hai_gap');
-          setActiveCallIdx(-1);
-          musicEngine.playHaiCue();
-        }
-      }
+      // =====================================================================
+      // 厳格な拍ウインドウ判定：目標の拍(+0.72拍)を過ぎたら即座に確定！
+      // （見送り成功 or ミス）
+      // =====================================================================
+      if (st.phase === 'play' && st.targets.length > 0) {
+        const now = performance.now();
+        let changed = false;
+        let missedAny = false;
+        let dodgedFakeCount = 0;
 
-      // Bar 2 of cycle: RESPONSE
-      else if (relBar === 2) {
-        if (step16 === 0) {
-          st.phase = 'response';
-          st.responseStartPerf = perfTime;
-          setPhase('response');
-        }
+        let demoCompleted = false;
 
-        if (st.isPractice) {
-          const exactBeatPos = step16 / 4;
-          const matchIdx = st.pattern.findIndex((p) => Math.abs(p.beat - exactBeatPos) < 0.01);
-          if (matchIdx !== -1) {
-            const item = st.pattern[matchIdx];
-            triggerGuideFlash(item.targetId, st.quarterMs * 0.8);
+        const checked = st.targets.map((t) => {
+          if (
+            t.status === 'flying' &&
+            t.isDemoGhost &&
+            t.hitPerfTime !== undefined &&
+            now >= t.hitPerfTime + st.quarterMs * 0.12
+          ) {
+            changed = true;
+            demoCompleted = true;
+            return { ...t, status: 'perfect' as const };
           }
-        }
-      }
+          if (
+            t.status === 'flying' &&
+            t.hitPerfTime !== undefined &&
+            now > t.hitPerfTime + st.quarterMs * 0.72
+          ) {
+            changed = true;
+            if (t.isFake) {
+              dodgedFakeCount += 1;
+              return { ...t, status: 'perfect' as const };
+            }
+            missedAny = true;
+            if (!st.isPractice && t.prefObj) {
+              st.missedMap.set(t.prefObj.id, t.prefObj);
+            }
+            return { ...t, status: 'miss' as const };
+          }
+          return t;
+        });
 
-      // Bar 3 of cycle: REST / EVALUATE / ADVANCE
-      else if (relBar === 3) {
-        if (step16 === 0) {
-          st.phase = 'rest';
-          setPhase('rest');
+        const firstPeachMissed = checked.some(
+          (t) => t.variant === 'big_peach_1' && t.status === 'miss'
+        );
+        const finalChecked = firstPeachMissed
+          ? checked.map((t) =>
+              t.variant === 'big_peach_2' && t.status === 'waiting'
+                ? { ...t, status: 'miss' as const }
+                : t
+            )
+          : checked;
 
-          if (!st.isPractice) {
-            st.totalNotes += st.pattern.length;
-            let anyMissed = false;
-            st.hits.forEach((wasHit, idx) => {
-              if (!wasHit) {
-                anyMissed = true;
-                const exp = st.pattern[idx];
-                if (exp?.prefObj) {
-                  st.missedMap.set(exp.prefObj.id, exp.prefObj);
+        if (changed) {
+          st.targets = finalChecked;
+          setTargets(finalChecked);
+
+          if (demoCompleted && !missedAny) {
+            musicEngine.playMinigameHit('shinkansen', 'perfect', 0);
+            setMood({
+              state: 'happy',
+              label: 'ここで駅に到着！つぎは隠れるよ！',
+              timestamp: Date.now(),
+            });
+          }
+
+          if (dodgedFakeCount > 0 && !missedAny) {
+            // 全フェイク見送りラウンドや時間差どんぶり見送りの場合のみ加点（同時レーンで本物桃があった場合は1回だけ）
+            const hadRealOnSameBeat = finalChecked.some((t) => !t.isFake);
+            if (!hadRealOnSameBeat || st.roundType === 'river_sort') {
+              musicEngine.playDodgeSuccess();
+              if (!hadRealOnSameBeat) {
+                setMood({
+                  state: 'happy',
+                  label:
+                    st.activeTheme === 'shinkansen'
+                      ? 'ナイス見送り！'
+                      : '全部スルー大成功！',
+                  timestamp: Date.now(),
+                });
+                if (!st.isPractice) {
+                  st.hitNotes += 1;
+                  st.combo += 1;
+                  st.maxCombo = Math.max(st.maxCombo, st.combo);
+                  st.score += 140 + st.combo * 12;
+                  st.groovePct = Math.min(100, st.groovePct + 11);
+                  setScore(st.score);
+                  setCombo(st.combo);
+                  setGroovePct(st.groovePct);
                 }
               }
-            });
-            if (anyMissed) {
+            }
+          }
+
+          if (missedAny) {
+            musicEngine.playMinigameHit(st.activeTheme, 'miss');
+            if (!st.isPractice) {
               st.combo = 0;
               st.groovePct = Math.max(10, st.groovePct - 8);
               setCombo(0);
               setGroovePct(st.groovePct);
-              setMood({ state: 'oops', label: 'おしい！リズムにのろう', timestamp: Date.now() });
             }
+            setMood({
+              state: 'oops',
+              label: 'おしい！拍をすぎた！',
+              timestamp: Date.now(),
+            });
+          }
+        }
+      }
+
+      if (relBar === 0) {
+        if (step16 === 0) {
+          if (st.targets.length === 0) {
+            prepareRound(st.isPractice, st.roundIndex);
+          }
+          st.phase = 'play';
+          setPhase('play');
+        }
+
+        // 近畿・たこ焼き：設定されたビート配列に合わせてAI店員がひっくり返す
+        if (st.activeTheme === 'takoyaki' && step16 % 2 === 0) {
+          const aiIdx = st.takoyakiAiBeats.findIndex(
+            (b) => Math.abs(b - absBeatInCycle) < 0.01
+          );
+          if (aiIdx >= 0) {
+            setTakoyakiAiFlips(aiIdx + 1);
+            musicEngine.playTakoyakiAiFlip(aiIdx);
           }
         }
 
-        // Pickup cue on beat 3 right before Fever Finale
+        // 九州・沖縄・シーサー：言葉とリズムのパターンごとに発音＆ポーズ！
+        if (st.activeTheme === 'coconut' && step16 % 2 === 0) {
+          const cueIdx = st.shisaCues.findIndex(
+            (c) => Math.abs(c.beat - absBeatInCycle) < 0.01
+          );
+          if (cueIdx >= 0) {
+            const cue = st.shisaCues[cueIdx];
+            setShisaPoseStep(cueIdx);
+            setShisaWord(cue.syllable);
+            musicEngine.playShisaSyllableCue(cue.syllable, cueIdx);
+          }
+        }
+
+        // 四国・うどん：大将のリズムお手本（8分音符対応）
+        if (st.activeTheme === 'udon' && step16 % 2 === 0) {
+          const udonIdx = st.targets.findIndex(
+            (t) => Math.abs(t.launchBeat - absBeatInCycle) < 0.01
+          );
+          if (udonIdx >= 0) {
+            musicEngine.playUdonChefCue(udonIdx, st.targets.length);
+          }
+        }
+
+        // 8分音符刻みでターゲットを発射
+        if (step16 % 2 === 0) {
+          let launchedAny = false;
+          const updated = st.targets.map((t) => {
+            if (t.variant === 'big_peach_2') return t;
+
+            if (t.status === 'waiting' && Math.abs(t.launchBeat - absBeatInCycle) < 0.01) {
+              launchedAny = true;
+              const hitTime = perfTime + (t.hitBeat - t.launchBeat) * st.quarterMs;
+              if (
+                st.activeTheme !== 'takoyaki' &&
+                st.activeTheme !== 'coconut' &&
+                st.activeTheme !== 'udon'
+              ) {
+                musicEngine.playMinigameLaunch(st.activeTheme, t.variant ?? 'normal');
+              }
+              if ((st.isPractice || st.roundType === 'sync') && !t.isFake) {
+                triggerGuideFlash(
+                  t.targetId,
+                  Math.max(400, (t.hitBeat - t.launchBeat + 0.7) * st.quarterMs)
+                );
+              }
+              return {
+                ...t,
+                status: 'flying' as const,
+                launchPerfTime: perfTime,
+                hitPerfTime: hitTime,
+              };
+            }
+            return t;
+          });
+          if (launchedAny) {
+            st.targets = updated;
+            setTargets(updated);
+          }
+        }
+      }
+
+      // 新幹線トンネル突入効果音（16分音符刻みの tunnelEnterBeat に合わせて再生）
+      if (st.activeTheme === 'shinkansen') {
+        const entering = st.targets.some(
+          (t) =>
+            t.variant === 'train_tunnel' &&
+            t.tunnelEnterBeat !== undefined &&
+            Math.abs(t.tunnelEnterBeat - absBeatInCycle) < 0.02
+        );
+        if (entering) {
+          musicEngine.playTunnelEnter();
+        }
+      }
+
+      // 「はいっ！」かけ声（Bar 0 でも Bar 1 でも haiBeat に合わせて鳴らす）
+      if (step16 % 2 === 0) {
+        const hasHaiNow = st.targets.some(
+          (t) =>
+            Math.abs(t.haiBeat - absBeatInCycle) < 0.01 &&
+            (t.status === 'waiting' || t.status === 'flying')
+        );
+        if (hasHaiNow) {
+          musicEngine.playHaiCue();
+          setHaiFlashNonce((n) => n + 1);
+        }
+      }
+
+      if (relBar === 1) {
         if (
           step16 === 8 &&
           !st.isPractice &&
@@ -702,6 +1806,15 @@ export const PlayScreen: React.FC<PlayScreenProps> = ({
           st.feverBars > 0
         ) {
           musicEngine.playSenoCue();
+        }
+
+        // ラウンド末の集計（フェイクは加算しない、全フェイク見送りラウンドは1ノート扱い）
+        if (step16 === 14 && !st.roundEvaluated) {
+          st.roundEvaluated = true;
+          if (!st.isPractice) {
+            const realCount = st.targets.filter((t) => !t.isFake).length;
+            st.totalNotes += realCount > 0 ? realCount : 1;
+          }
         }
 
         if (step16 === 15) {
@@ -712,11 +1825,11 @@ export const PlayScreen: React.FC<PlayScreenProps> = ({
               st.roundIndex = 0;
               setIsPractice(false);
               setRoundIndex(0);
-              startNextRoundData(false, 0);
+              prepareRound(false, 0);
             } else {
               st.roundIndex = nextPIdx;
               setRoundIndex(nextPIdx);
-              startNextRoundData(true, nextPIdx);
+              prepareRound(true, nextPIdx);
             }
           } else {
             const nextIdx = st.roundIndex + 1;
@@ -732,15 +1845,18 @@ export const PlayScreen: React.FC<PlayScreenProps> = ({
                 }
                 musicEngine.setSection('finale');
                 musicEngine.playCheerCue();
-                musicEngine.speakJapanese('フィーバータイム！どこでも連打！', 1.2);
-                setMood({ state: 'fever', label: 'フィーバー連打!!', timestamp: Date.now() });
+                setMood({
+                  state: 'fever',
+                  label: 'フィーバー連打!!',
+                  timestamp: Date.now(),
+                });
               } else {
                 completeGame();
               }
             } else {
               st.roundIndex = nextIdx;
               setRoundIndex(nextIdx);
-              startNextRoundData(false, nextIdx);
+              prepareRound(false, nextIdx);
             }
           }
         }
@@ -764,7 +1880,6 @@ export const PlayScreen: React.FC<PlayScreenProps> = ({
     const st = stateRef.current;
     if (!st.active) return;
 
-    // Fever Finale Tap!
     if (st.phase === 'fever') {
       st.feverTaps += 1;
       st.score += 50;
@@ -779,67 +1894,164 @@ export const PlayScreen: React.FC<PlayScreenProps> = ({
       return;
     }
 
-    if (st.phase !== 'response') return;
+    if (st.phase !== 'play') return;
 
-    let matchIdx = -1;
+    const flyingList = st.targets.filter((t) => t.status === 'flying');
+    if (flyingList.length === 0) return;
+
+    const now = performance.now();
+
+    // 1. まず「本物の当たりターゲット」のうち今の拍に近く一致するものを優先探査
+    const realFlying = flyingList.filter((t) => !t.isFake);
+    let matchedTarget: PitchTarget | undefined;
     if (st.roundType === 'sync') {
-      matchIdx = st.pattern.findIndex(
-        (item, idx) => !st.hits[idx] && item.targetId === tileId && item.kind === kind
-      );
-      if (matchIdx === -1) {
-        musicEngine.playJudge('miss');
-        triggerTileFlash(tileId, 'miss');
-        spawnFloatingPopup(clientX, clientY, 'ちがうよ〜', '#EF4444');
-        setMood({ state: 'oops', label: 'おっと！', timestamp: Date.now() });
-        return;
-      }
+      matchedTarget = realFlying.find((t) => t.targetId === tileId && t.kind === kind);
     } else {
-      const nextIdx = st.hits.findIndex((h) => !h);
-      if (nextIdx === -1) return;
-      const expected = st.pattern[nextIdx];
-      if (expected.targetId !== tileId || expected.kind !== kind) {
-        musicEngine.playJudge('miss');
+      matchedTarget = realFlying.find((t) => {
+        if (t.targetId !== tileId || t.kind !== kind) return false;
+        const hTime = t.hitPerfTime ?? now;
+        return now >= hTime - st.quarterMs * 1.15;
+      });
+      if (!matchedTarget) {
+        matchedTarget = realFlying.find((t) => t.targetId === tileId && t.kind === kind);
+      }
+    }
+
+    // 2. 本物の当たりが無い（または今はフェイクだけ飛んでいる）ときのフェイク押下ミス判定
+    if (!matchedTarget) {
+      const fakeInWindow = flyingList.find((t) => {
+        if (!t.isFake) return false;
+        const hTime = t.hitPerfTime ?? now;
+        return Math.abs(now - hTime) <= st.quarterMs * 0.95;
+      });
+
+      if (fakeInWindow) {
+        const updated = st.targets.map((t) =>
+          t.isFake && Math.abs(t.hitBeat - fakeInWindow.hitBeat) < 0.5
+            ? { ...t, status: 'miss' as const }
+            : t
+        );
+        st.targets = updated;
+        setTargets(updated);
+        musicEngine.playMinigameHit(st.activeTheme, 'miss');
         triggerTileFlash(tileId, 'miss');
-        spawnFloatingPopup(clientX, clientY, 'ちがうよ〜', '#EF4444');
-        setMood({ state: 'oops', label: 'あわてずに！', timestamp: Date.now() });
+        spawnFloatingPopup(
+          clientX,
+          clientY,
+          st.activeTheme === 'shinkansen' ? '🚅 はなれてるよ！' : '🥣 おしちゃダメ〜！',
+          '#EF4444'
+        );
+        setMood({
+          state: 'oops',
+          label:
+            st.activeTheme === 'shinkansen'
+              ? '1・3番線はスルー！'
+              : 'どんぶりはスルー！',
+          timestamp: Date.now(),
+        });
         if (!st.isPractice) {
           st.combo = 0;
-          st.groovePct = Math.max(10, st.groovePct - 6);
+          st.groovePct = Math.max(10, st.groovePct - 7);
           setCombo(0);
           setGroovePct(st.groovePct);
-          if (expected.prefObj) {
-            st.missedMap.set(expected.prefObj.id, expected.prefObj);
-          }
         }
         return;
       }
-      matchIdx = nextIdx;
+
+      musicEngine.playMinigameHit(st.activeTheme, 'miss');
+      triggerTileFlash(tileId, 'miss');
+      spawnFloatingPopup(clientX, clientY, 'ちがうよ〜', '#EF4444');
+      setMood({ state: 'oops', label: 'あわてずに！', timestamp: Date.now() });
+      if (!st.isPractice) {
+        st.combo = 0;
+        st.groovePct = Math.max(10, st.groovePct - 5);
+        setCombo(0);
+        setGroovePct(st.groovePct);
+      }
+      return;
     }
 
-    const expected = st.pattern[matchIdx];
-    const elapsed = performance.now() - st.responseStartPerf;
-    const targetTime = expected.beat * st.quarterMs;
-    const diff = Math.abs(elapsed - targetTime);
+    // 3. 厳格なタイミング判定
+    const hitTime = matchedTarget.hitPerfTime ?? now;
+    const diff = Math.abs(now - hitTime);
+    if (now < hitTime - st.quarterMs * 1.1) {
+      spawnFloatingPopup(clientX, clientY, 'まだはやいよ！', '#F59E0B');
+      return;
+    }
+    if (now > hitTime + st.quarterMs * 0.78) {
+      const updated = st.targets.map((t) =>
+        t.id === matchedTarget!.id ? { ...t, status: 'miss' as const } : t
+      );
+      st.targets = updated;
+      setTargets(updated);
+      musicEngine.playMinigameHit(st.activeTheme, 'miss');
+      triggerTileFlash(tileId, 'miss');
+      spawnFloatingPopup(clientX, clientY, 'おそかった！', '#EF4444');
+      if (!st.isPractice) {
+        st.combo = 0;
+        setCombo(0);
+        if (matchedTarget.prefObj) st.missedMap.set(matchedTarget.prefObj.id, matchedTarget.prefObj);
+      }
+      return;
+    }
 
-    const perfectWindow = st.roundType === 'sync' ? st.quarterMs * 0.72 : st.quarterMs * 0.54;
+    const perfectWindow = st.quarterMs * 0.48;
     const isPerfect = diff <= perfectWindow;
+    const judgeKind = isPerfect ? 'perfect' : 'good';
 
-    st.hits[matchIdx] = true;
-    setHits([...st.hits]);
+    let updatedTargets = st.targets.map((t) => {
+      if (t.id === matchedTarget!.id) {
+        return { ...t, status: judgeKind as PitchTarget['status'] };
+      }
+      // 同じ拍に同時並行で流れていたおじゃまどんぶりは「見抜き成功」として解決
+      if (t.isFake && Math.abs(t.hitBeat - matchedTarget!.hitBeat) < 0.5) {
+        return { ...t, status: 'perfect' as const };
+      }
+      return t;
+    });
 
-    triggerTileFlash(tileId, isPerfect ? 'perfect' : 'good');
-    const allHitNow = st.hits.every(Boolean);
+    if (matchedTarget.variant === 'big_peach_1') {
+      const baseLaunch = matchedTarget.launchPerfTime ?? now;
+      const hit6Perf = baseLaunch + 6 * st.quarterMs;
+      updatedTargets = updatedTargets.map((t) =>
+        t.variant === 'big_peach_2'
+          ? {
+              ...t,
+              status: 'flying' as const,
+              launchPerfTime: now,
+              hitPerfTime: Math.max(now + st.quarterMs * 0.6, hit6Perf),
+            }
+          : t
+      );
+    }
 
-    if (st.roundType === 'sync' && allHitNow) {
+    st.targets = updatedTargets;
+    setTargets(updatedTargets);
+
+    triggerTileFlash(tileId, judgeKind);
+    const allRealHitNow = updatedTargets
+      .filter((t) => !t.isFake)
+      .every((t) => t.status === 'perfect' || t.status === 'good');
+
+    if (st.roundType === 'sync' && allRealHitNow) {
       musicEngine.playSyncSuccess();
-      spawnFloatingPopup(clientX, clientY, `${expected.emoji} ナイスシンクロ!!`, '#16A34A');
-      setMood({ state: 'happy', label: 'シンクロ大成功！', timestamp: Date.now() });
-    } else {
-      musicEngine.playJudge(isPerfect ? 'perfect' : 'good', st.combo);
       spawnFloatingPopup(
         clientX,
         clientY,
-        `${expected.emoji} ${isPerfect ? 'PERFECT!' : 'GOOD!'}`,
+        `${matchedTarget.emoji} ナイスシンクロ!!`,
+        '#16A34A'
+      );
+      setMood({ state: 'happy', label: 'シンクロ大成功！', timestamp: Date.now() });
+    } else if (matchedTarget.variant === 'big_peach_1') {
+      musicEngine.playPeachCrack();
+      spawnFloatingPopup(clientX, clientY, '🍑 パキッ！もう1回！', '#DB2777');
+      setMood({ state: 'happy', label: 'もう1回タッチ！', timestamp: Date.now() });
+    } else {
+      musicEngine.playMinigameHit(st.activeTheme, judgeKind, st.combo);
+      spawnFloatingPopup(
+        clientX,
+        clientY,
+        `${matchedTarget.emoji} ${isPerfect ? 'PERFECT!' : 'GOOD!'}`,
         isPerfect ? '#16A34A' : '#0284C7'
       );
       setMood({
@@ -849,17 +2061,17 @@ export const PlayScreen: React.FC<PlayScreenProps> = ({
       });
     }
 
-    if (expected.kind === 'pref') {
-      st.clearedSet.add(expected.targetId);
+    if (matchedTarget.kind === 'pref') {
+      st.clearedSet.add(matchedTarget.targetId);
     }
 
     if (!st.isPractice) {
       st.hitNotes += 1;
       st.combo += 1;
       st.maxCombo = Math.max(st.maxCombo, st.combo);
-      const syncMult = st.roundType === 'sync' && allHitNow ? 2 : 1;
-      st.score += ((isPerfect ? 150 : 100) + st.combo * 12) * syncMult;
-      st.groovePct = Math.min(100, st.groovePct + (isPerfect ? 12 : 7));
+      const syncMult = st.roundType === 'sync' && allRealHitNow ? 2 : 1;
+      st.score += ((isPerfect ? 160 : 110) + st.combo * 14) * syncMult;
+      st.groovePct = Math.min(100, st.groovePct + (isPerfect ? 13 : 8));
       setScore(st.score);
       setCombo(st.combo);
       setGroovePct(st.groovePct);
@@ -873,54 +2085,60 @@ export const PlayScreen: React.FC<PlayScreenProps> = ({
   };
 
   const isFeverBg = phase === 'fever' || groovePct >= 80;
-  const targetBeatsSet = new Set(pattern.map((p) => Math.floor(p.beat)));
   const syncGuides =
-    roundType === 'sync' && (phase === 'call' || phase === 'response')
-      ? pattern.map((p) => ({ tileId: p.targetId, owner: p.owner }))
+    roundType === 'sync' && phase === 'play'
+      ? targets
+          .filter((t) => t.status === 'flying')
+          .map((t) => ({ tileId: t.targetId, owner: t.owner }))
       : [];
 
-  const turnInstruction = (() => {
-    if (phase === 'intro') return 'イントロ：曲のノリをかんじよう！';
-    if (phase === 'fever') return 'フィーバータイム！どこでも連打だ！';
-    if (phase === 'call') {
-      if (roundType === 'sync') return 'おてほん！1P(青) と 2P(赤) を覚えよう';
-      if (playMode === 'coop_relay') return `おてほん！（つぎは ${activeOwner}P のばん）`;
-      return 'おてほん！音と場所をよくきいてね';
+  const instructionText = (() => {
+    if (phase === 'intro') return '曲のノリにあわせて準備しよう！';
+    if (phase === 'fever') return 'フィーバー連打！地図のどこでもタップ！';
+    if (roundType === 'sync') return 'ふたりで 青(1P) と 赤(2P) を同時タッチ！';
+    if (roundType === 'firework_two_step') return '2拍目で点火→4拍目で開花！2回タッチ！';
+    if (roundType === 'firework_starmine') return '「はいっ！」のあと タ・タ・タン！と3連発！';
+    if (targets.some((t) => t.isDemoGhost)) {
+      return 'まずはお手本！新幹線のスピードと駅につくタイミングを見よう！';
     }
-    if (phase === 'hai_gap') {
-      if (roundType === 'sync') return 'はいっ！ふたりで準備！';
-      if (playMode !== 'solo') return `はいっ！${activeOwner}P のばん！`;
-      return 'はいっ！つぎは あなたの番！';
+    if (roundType === 'tunnel_predict') {
+      return 'トンネルに入る前の速さから、駅に着くタイミングを予測してタッチ！';
     }
-    if (phase === 'response') {
-      if (roundType === 'sync') return 'ふたりで 青(1P) と 赤(2P) をタッチ！';
-      if (playMode !== 'solo') return `${activeOwner}P タッチしよう！`;
-      return 'いま！丸い拍にあわせてタッチ！';
-    }
-    return 'いい調子！そのままリズムキープ！';
+    if (roundType === 'takoyaki_offbeat2') return '2個リレー！店員のあと「ン・クルッ！」と裏拍でタッチ！';
+    if (roundType === 'takoyaki_syncopated3') return '3個リレー！「タ・タン」のあと裏拍でタッチ！';
+    if (roundType === 'takoyaki_double_offbeat') return '4個Wリレー！右の2つを順番にクルッ！';
+    if (roundType === 'takoyaki_wave') return '店員①②③のあと、右端が自分の番でクルッ！';
+    if (roundType === 'river_sort') return '流れてくる中から「桃🍑」の県だけタッチ！🥣はスルー！';
+    if (roundType === 'river_all_fake') return '全部どんぶり(🥣)なら押さずにスルー！';
+    if (roundType === 'slow_curve') return '1拍おそい！「はいっ！」が来てからタッチ！';
+    if (roundType === 'double_peach') return 'デカ桃！同じ県を2回タッチ！（どんぶりはスルー）';
+    if (roundType === 'triplet_udon') return '大将のリズムを聴いて、同じリズムでコピー！';
+    if (roundType === 'shisa_dance') return 'シーサーのかけ声のあと「はいっ！」で同じリズムをマネして押そう！';
+    if (roundType === 'double') return '2れん続！タイミングよく順番にタッチ！';
+    if (roundType === 'fast') return 'はやだま！すぐ「はいっ！」でタッチ！';
+    return '「はいっ！」の次の拍で下の地図をタッチ！';
   })();
 
   const progressPct = isPractice
     ? 8
     : phase === 'fever'
       ? 96
-      : Math.round((roundIndex / stage.rounds) * 100);
+      : Math.round((roundIndex / totalRounds) * 100);
 
   return (
     <div
-      className={`min-h-screen w-full max-w-6xl mx-auto px-3 sm:px-5 py-3 flex flex-col gap-3 transition-colors duration-300 ${
-        isFeverBg ? 'bg-gradient-to-b from-[#FEF9C3]/60 to-transparent' : ''
+      className={`min-h-screen w-full max-w-5xl mx-auto px-3 sm:px-5 py-2.5 flex flex-col gap-2.5 transition-colors duration-300 ${
+        isFeverBg ? 'bg-gradient-to-b from-[#FEF9C3]/70 to-transparent' : ''
       }`}
     >
-      {/* 上部ステータスバー */}
-      <header className="toy-card px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2 bg-white">
+      <header className="toy-card px-3 sm:px-4 py-2 flex items-center justify-between gap-2 bg-white">
         <button
           type="button"
           onClick={() => {
             musicEngine.stop();
             onQuit();
           }}
-          className="toy-btn px-3 py-1.5 rounded-xl bg-slate-100 text-xs font-black text-[#1E293B] flex items-center gap-1 whitespace-nowrap shrink-0"
+          className="toy-btn px-2.5 py-1.5 rounded-xl bg-slate-100 text-xs font-black text-[#1E293B] flex items-center gap-1 whitespace-nowrap shrink-0"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>もどる</span>
@@ -930,27 +2148,16 @@ export const PlayScreen: React.FC<PlayScreenProps> = ({
           <div className="text-xs sm:text-sm font-black text-[#1E293B] truncate">
             {region.emoji} {region.shortName} · {stage.title}
           </div>
-          <div className="text-[11px] font-bold text-slate-600 tabular-nums">
+          <div className="text-[11px] font-bold text-slate-600 tabular-nums truncate">
             {isPractice
-              ? 'れんしゅうパート（ガイドつき）'
+              ? 'れんしゅう（ガイドつき）'
               : phase === 'fever'
                 ? 'フィーバーボーナス！'
-                : `ほんばん ${roundIndex + 1} / ${stage.rounds} · ${stage.arrangeLabel}`}
+                : `ほんばん ${roundIndex + 1} / ${totalRounds} · ♪ ${song.title} (BPM ${bpm})`}
           </div>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={onToggleVoice}
-            className={`p-2 rounded-xl border-2 border-[#1E293B] ${
-              voiceEnabled ? 'bg-[#DCFCE7] text-[#166534]' : 'bg-slate-100 text-slate-500'
-            }`}
-            aria-label="よみあげ切り替え"
-            title="よみあげ切り替え"
-          >
-            {voiceEnabled ? <Mic className="w-4 h-4" /> : <MicOff className="w-4 h-4" />}
-          </button>
           <button
             type="button"
             onClick={onToggleMute}
@@ -971,189 +2178,77 @@ export const PlayScreen: React.FC<PlayScreenProps> = ({
         </div>
       </header>
 
-      {/* メインプレイエリア（スマホ＝縦積み / タブレット・PC＝2カラム） */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 flex-1 items-stretch">
-        {/* 左カラム：リズムステージ（キャラクター・ビート・お題カード） */}
-        <section className="toy-card p-3 sm:p-4 bg-[#1E293B] text-white lg:col-span-5 flex flex-col justify-between gap-3">
-          {/* キャラ＆グルーヴゲージ */}
-          <div className="flex items-center justify-between gap-3">
-            <BeatCharacter
-              beatTick={beatTick}
-              mood={mood}
-              playMode={playMode}
-              activeOwner={activeOwner}
-              isFever={isFeverBg}
-            />
+      <section className="toy-card px-3 sm:px-4 py-2 bg-[#1E293B] text-white flex items-center justify-between gap-3">
+        <div className="shrink-0 scale-90 origin-left -my-1.5">
+          <BeatCharacter
+            beatTick={beatTick}
+            mood={mood}
+            playMode={playMode}
+            activeOwner={activeOwner}
+            isFever={isFeverBg}
+          />
+        </div>
 
-            <div className="flex-1 space-y-1.5">
-              <div className="flex items-center justify-between text-xs font-black">
-                <span className="text-[#FDE047]">お祭りゲージ</span>
-                <span className="tabular-nums text-white">{combo} コンボ</span>
-              </div>
-              <div className="w-full h-3.5 rounded-full bg-slate-700 border border-white/25 overflow-hidden">
-                <div
-                  className={`h-full transition-all duration-200 ${
-                    isFeverBg
-                      ? 'bg-gradient-to-r from-[#FACC15] via-[#FB7185] to-[#38BDF8]'
-                      : 'bg-[#22C55E]'
-                  }`}
-                  style={{ width: `${groovePct}%` }}
-                />
-              </div>
-              <div className="flex items-center justify-between text-[11px] font-bold text-slate-300">
-                <span className="truncate">♪ {song.title}</span>
-                <span className="tabular-nums shrink-0">BPM {bpm}</span>
-              </div>
-            </div>
+        <div className="flex-1 min-w-0 space-y-1.5">
+          <div className="flex items-center justify-between gap-2 text-xs font-black">
+            <span className="text-[#FDE047] truncate">{mood.label}</span>
+            <span className="tabular-nums text-white shrink-0">{combo} コンボ</span>
           </div>
-
-          {/* 4拍ビジュアル＋スイープバー */}
-          <div className="bg-slate-800/80 rounded-2xl px-3 py-2 border border-white/10 space-y-1.5">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5">
-                {[0, 1, 2, 3].map((b) => {
-                  const isNow = activeBeat === b;
-                  const isTarget = targetBeatsSet.has(b);
-                  const bg = isNow
-                    ? phase === 'response'
-                      ? 'bg-[#22C55E] text-[#0F172A] scale-110'
-                      : 'bg-[#FACC15] text-[#0F172A] scale-110'
-                    : isTarget && phase === 'response'
-                      ? 'bg-[#FDBA74] text-[#0F172A]'
-                      : 'bg-slate-600 text-slate-200';
-                  return (
-                    <span
-                      key={b}
-                      className={`w-7 h-7 rounded-full border-2 border-white/70 flex items-center justify-center text-xs font-black transition-transform duration-100 tabular-nums ${bg} ${
-                        isTarget ? 'ring-2 ring-[#FB923C]' : ''
-                      }`}
-                    >
-                      {b + 1}
-                    </span>
-                  );
-                })}
-              </div>
-
-              <div className="flex items-center gap-2 min-w-0">
-                <span className="text-xs font-black text-[#FEF08A] truncate">
-                  {turnInstruction}
-                </span>
-                {isPractice && (
-                  <button
-                    type="button"
-                    onClick={handleSkipPractice}
-                    className="px-2.5 py-1 rounded-lg bg-[#FACC15] text-[#1E293B] text-[11px] font-black flex items-center gap-0.5 whitespace-nowrap shrink-0"
-                  >
-                    <span>本番へ</span>
-                    <FastForward className="w-3 h-3" />
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {/* 小節内の16分スイープバー */}
-            <div className="w-full h-1.5 bg-slate-700 rounded-full overflow-hidden">
+          <div className="grid grid-cols-12 gap-2 items-center">
+            <div className="col-span-7 h-3 rounded-full bg-slate-700 border border-white/25 overflow-hidden">
               <div
-                className={`h-full transition-all duration-75 ${
-                  phase === 'response' ? 'bg-[#4ADE80]' : 'bg-[#FACC15]'
+                className={`h-full transition-all duration-200 ${
+                  isFeverBg
+                    ? 'bg-gradient-to-r from-[#FACC15] via-[#FB7185] to-[#38BDF8]'
+                    : 'bg-[#22C55E]'
                 }`}
-                style={{ width: `${stepProgressPct}%` }}
+                style={{ width: `${groovePct}%` }}
               />
             </div>
-          </div>
-
-          {/* 大型お題表示＆「はいっ！」カットイン */}
-          <div className="relative min-h-[112px] sm:min-h-[130px] rounded-2xl bg-[#293548] border-2 border-white/20 p-2.5 flex items-center justify-center overflow-hidden">
-            {phase === 'intro' ? (
-              <div className="text-center space-y-1">
-                <div className="text-lg sm:text-xl font-black text-[#7DD3FC]">
-                  ♪ イントロ・グルーヴ ♪
-                </div>
-                <div className="text-xs font-bold text-slate-300">
-                  キャラクターといっしょにリズムにのろう！
-                </div>
-              </div>
-            ) : phase === 'fever' ? (
-              <div className="text-center space-y-1">
-                <div className="text-2xl sm:text-3xl font-black text-[#FDE047] hai-pop">
-                  お祭りフィーバー連打！
-                </div>
-                <div className="text-xs font-bold text-white tabular-nums">
-                  地図のどこでも連打でボーナス！（いま {feverTaps} れん打）
-                </div>
-              </div>
-            ) : (
+            <div className="col-span-5 h-3 rounded-full bg-slate-700 border border-white/20 overflow-hidden">
               <div
-                className="w-full grid gap-2"
-                style={{ gridTemplateColumns: `repeat(${Math.max(1, pattern.length)}, minmax(0, 1fr))` }}
-              >
-                {pattern.map((item, idx) => {
-                  const isCalled = phase === 'call' && activeCallIdx === idx;
-                  const isHit = hits[idx];
-                  const isSync = roundType === 'sync';
-                  const syncStyle = isSync
-                    ? item.owner === 1
-                      ? 'border-[#38BDF8] bg-[#0C4A6E]'
-                      : 'border-[#FB7185] bg-[#881337]'
-                    : 'border-white/20 bg-[#334155]';
-
-                  return (
-                    <div
-                      key={`${item.targetId}_${idx}`}
-                      className={`rounded-xl border-2 px-2 py-2 text-center flex flex-col justify-center transition-transform duration-100 ${
-                        isHit
-                          ? 'bg-[#166534] border-[#4ADE80]'
-                          : isCalled
-                            ? 'bg-[#EA580C] border-[#FACC15] scale-[1.03]'
-                            : syncStyle
-                      }`}
-                    >
-                      <div className="text-[10px] font-bold text-[#FDE68A] truncate">
-                        {item.sub}
-                      </div>
-                      <div className="text-lg sm:text-xl font-black text-white leading-tight truncate mt-0.5">
-                        {item.emoji} {item.main}
-                      </div>
-                      <div className="text-[11px] font-bold text-slate-200 truncate">
-                        {item.kana}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-
-            {/* リズム天国風「はいっ！」カットイン */}
-            {phase === 'hai_gap' && (
-              <div className="absolute inset-0 bg-[#EA580C]/95 flex flex-col sm:flex-row items-center justify-center gap-2 z-10">
-                <span className="text-3xl sm:text-4xl font-black text-[#FEF08A] drop-shadow-[0_3px_0_#1E293B] hai-pop">
-                  はいっ！
-                </span>
-                <span className="text-xs sm:text-sm font-black text-white bg-[#1E293B]/80 px-3 py-1 rounded-full">
-                  {roundType === 'sync'
-                    ? 'ふたりで せーのっ！'
-                    : playMode !== 'solo'
-                      ? `${activeOwner}P のばん！`
-                      : 'つぎは あなたの番！'}
-                </span>
-              </div>
-            )}
-          </div>
-
-          {/* ステージ進行バー */}
-          <div className="space-y-1">
-            <div className="w-full h-2.5 bg-slate-700 rounded-full overflow-hidden">
-              <div
-                className="h-full bg-[#4ADE80] transition-all duration-300"
+                className="h-full bg-[#38BDF8] transition-all duration-300"
                 style={{ width: `${progressPct}%` }}
               />
             </div>
           </div>
-        </section>
+        </div>
 
-        {/* 右カラム：本物の日本地図ボード */}
-        <section className="toy-card p-2.5 sm:p-3 bg-[#BAE6FD] lg:col-span-7 flex flex-col justify-between min-h-[340px] sm:min-h-[420px]">
-          <div className="flex items-center justify-between px-1 mb-1.5">
+        {isPractice && (
+          <button
+            type="button"
+            onClick={handleSkipPractice}
+            className="toy-btn px-3 py-1.5 rounded-xl bg-[#FACC15] text-[#1E293B] text-xs font-black flex items-center gap-1 whitespace-nowrap shrink-0"
+          >
+            <span>本番へ</span>
+            <FastForward className="w-3.5 h-3.5" />
+          </button>
+        )}
+      </section>
+
+      <div className="flex flex-col gap-2.5 flex-1">
+        <MinigameStage
+          theme={activeTheme}
+          targets={targets}
+          phase={phase}
+          roundType={roundType}
+          haiFlashNonce={haiFlashNonce}
+          activeOwner={activeOwner}
+          playMode={playMode}
+          beatTick={beatTick}
+          activeBeat={activeBeat}
+          relBar={relBarState}
+          exactBeat={exactBeatState}
+          takoyakiAiFlips={takoyakiAiFlips}
+          shisaPoseStep={shisaPoseStep}
+          shisaWord={shisaWord}
+          shisaCues={shisaCues}
+          feverTaps={feverTaps}
+          instructionText={instructionText}
+        />
+
+        <section className="toy-card p-2 sm:p-2.5 bg-[#BAE6FD] flex-1 flex flex-col min-h-[300px] sm:min-h-[380px]">
+          <div className="flex items-center justify-between px-1.5 mb-1">
             <span className="text-xs font-black text-[#0C4A6E]">
               {regionId === 'all_japan' && !zoomRegionId
                 ? '日本ぜんたいの地図（地方をタッチ！）'
@@ -1168,7 +2263,7 @@ export const PlayScreen: React.FC<PlayScreenProps> = ({
             </span>
           </div>
 
-          <div className="flex-1 min-h-[290px] sm:min-h-[370px]">
+          <div className="flex-1 min-h-[260px] sm:min-h-[340px]">
             <JapanMapBoard
               selectedRegionId={regionId}
               zoomRegionId={zoomRegionId}

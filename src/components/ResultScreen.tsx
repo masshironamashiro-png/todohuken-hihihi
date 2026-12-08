@@ -22,7 +22,7 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
 
   const headline =
     summary.stars === 3
-      ? 'かんぺき！リズム天国マスター！'
+      ? 'かんぺき！日本地図リズムマスター！'
       : summary.stars === 2
         ? 'すごい！ノリノリでクリア！'
         : 'ナイスチャレンジ！もう一回あそぼう！';

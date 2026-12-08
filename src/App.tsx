@@ -39,20 +39,12 @@ export default function App() {
   const [albumOpen, setAlbumOpen] = useState(false);
 
   const [muted, setMuted] = useState(false);
-  const [voiceEnabled, setVoiceEnabled] = useState(true);
   const [playRunKey, setPlayRunKey] = useState(0);
 
   const handleToggleMute = () => {
     const next = !muted;
     setMuted(next);
     musicEngine.setMuted(next);
-  };
-
-  const handleToggleVoice = () => {
-    const next = !voiceEnabled;
-    setVoiceEnabled(next);
-    musicEngine.setVoiceEnabled(next);
-    if (next) musicEngine.playUiTap();
   };
 
   const handleStartStage = (regionId: RegionId, stageId: number) => {
@@ -104,7 +96,6 @@ export default function App() {
           savedStars={savedStars}
           unlockedStickersCount={unlockedStickers.length}
           muted={muted}
-          voiceEnabled={voiceEnabled}
           onSelectRegion={(regId) => {
             musicEngine.ensureContext();
             musicEngine.playUiTap();
@@ -127,7 +118,6 @@ export default function App() {
             setAlbumOpen(true);
           }}
           onToggleMute={handleToggleMute}
-          onToggleVoice={handleToggleVoice}
         />
       )}
 
@@ -139,9 +129,7 @@ export default function App() {
           playMode={playMode}
           speedMode={speedMode}
           muted={muted}
-          voiceEnabled={voiceEnabled}
           onToggleMute={handleToggleMute}
-          onToggleVoice={handleToggleVoice}
           onQuit={() => setScreen('select')}
           onFinish={handleFinishStage}
         />

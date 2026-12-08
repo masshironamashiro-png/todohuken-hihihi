@@ -18,25 +18,25 @@ interface JapanMapBoardProps {
   isFever: boolean;
   beatPulseKey: number;
   warpLabel?: string | null;
+  holdingTileId?: string | null;
   onTileTap: (tileId: string, kind: 'region' | 'pref', clientX: number, clientY: number) => void;
+  onTileRelease?: (tileId: string, kind: 'region' | 'pref', clientX: number, clientY: number) => void;
 }
 
-const ALL_JAPAN_REGION_BOXES: {
+const ALL_JAPAN_REGION_META: {
   id: Exclude<RegionId, 'all_japan'>;
   label: string;
-  x: number;
-  y: number;
-  w: number;
-  h: number;
+  lx: number;
+  ly: number;
   color: string;
 }[] = [
-  { id: 'hokkaido_tohoku', label: '北海道・東北', x: 675, y: 100, w: 295, h: 395, color: '#7DD3FC' },
-  { id: 'kanto', label: '関東', x: 632, y: 486, w: 102, h: 120, color: '#FDBA74' },
-  { id: 'chubu', label: '中部', x: 540, y: 432, w: 145, h: 168, color: '#86EFAC' },
-  { id: 'kinki', label: '近畿', x: 480, y: 540, w: 105, h: 110, color: '#D8B4FE' },
-  { id: 'chugoku', label: '中国', x: 360, y: 532, w: 132, h: 92, color: '#F9A8D4' },
-  { id: 'shikoku', label: '四国', x: 410, y: 600, w: 86, h: 66, color: '#FDE047' },
-  { id: 'kyushu_okinawa', label: '九州・沖縄', x: 196, y: 606, w: 202, h: 162, color: '#67E8F9' },
+  { id: 'hokkaido_tohoku', label: '北海道・東北', lx: 765, ly: 268, color: '#7DD3FC' },
+  { id: 'kanto', label: '関東', lx: 696, ly: 536, color: '#FDBA74' },
+  { id: 'chubu', label: '中部', lx: 612, ly: 518, color: '#86EFAC' },
+  { id: 'kinki', label: '近畿', lx: 532, ly: 590, color: '#D8B4FE' },
+  { id: 'chugoku', label: '中国', lx: 432, ly: 576, color: '#F9A8D4' },
+  { id: 'shikoku', label: '四国', lx: 454, ly: 630, color: '#FDE047' },
+  { id: 'kyushu_okinawa', label: '九州・沖縄', lx: 318, ly: 678, color: '#67E8F9' },
 ];
 
 export const JapanMapBoard: React.FC<JapanMapBoardProps> = ({
@@ -49,7 +49,9 @@ export const JapanMapBoard: React.FC<JapanMapBoardProps> = ({
   isFever,
   beatPulseKey,
   warpLabel,
+  holdingTileId,
   onTileTap,
+  onTileRelease,
 }) => {
   const isAllJapanRegionStep = selectedRegionId === 'all_japan' && !zoomRegionId;
   const activeRegionId =
@@ -72,10 +74,13 @@ export const JapanMapBoard: React.FC<JapanMapBoardProps> = ({
   };
 
   const getFlashClass = (tileId: string): string => {
+    if (holdingTileId === tileId) return 'is-guide';
     const f = flashMap[tileId];
     if (!f) return '';
     return f === 'perfect' ? 'is-hit-perfect' : f === 'good' ? 'is-hit-good' : 'is-hit-miss';
   };
+
+  const targetPrefs = PREFECTURES.filter((p) => p.region === activeRegionId);
 
   return (
     <div
@@ -100,7 +105,15 @@ export const JapanMapBoard: React.FC<JapanMapBoardProps> = ({
         >
           {/* 沖縄インセット枠（九州の左下に配置） */}
           {showOkinawaInset && (
-            <g pointerEvents="none">
+            <g
+              pointerEvents={isAllJapanRegionStep ? 'auto' : 'none'}
+              onPointerDown={(e) => {
+                if (!isAllJapanRegionStep) return;
+                e.preventDefault();
+                onTileTap('kyushu_okinawa', 'region', e.clientX, e.clientY);
+              }}
+              className={isAllJapanRegionStep ? 'cursor-pointer' : ''}
+            >
               <rect
                 x={OKINAWA_INSET_BOX.x}
                 y={OKINAWA_INSET_BOX.y}
@@ -119,6 +132,7 @@ export const JapanMapBoard: React.FC<JapanMapBoardProps> = ({
                 fontSize={isAllJapanRegionStep ? 10 : 6.2}
                 fontWeight="900"
                 fill="#0369A1"
+                pointerEvents="none"
               >
                 沖縄（おきなわ）
               </text>
@@ -127,22 +141,10 @@ export const JapanMapBoard: React.FC<JapanMapBoardProps> = ({
 
           {isAllJapanRegionStep ? (
             <>
-              {/* 背景の日本地図 */}
-              {PREFECTURES.map((p) => (
-                <path
-                  key={p.id}
-                  d={p.path}
-                  fill={p.color}
-                  opacity={0.82}
-                  stroke="#475569"
-                  strokeWidth={0.95}
-                  pointerEvents="none"
-                />
-              ))}
-
-              {/* 第1段階：地方ボックス */}
-              {ALL_JAPAN_REGION_BOXES.map((rb) => {
+              {/* 第1段階：地方ごとの都道府県シルエットをグループ化して正確にタップ判定 */}
+              {ALL_JAPAN_REGION_META.map((rb) => {
                 const cls = `pref-group ${getGuideClass(rb.id)} ${getFlashClass(rb.id)}`;
+                const regPrefs = PREFECTURES.filter((p) => p.region === rb.id);
                 return (
                   <g
                     key={rb.id}
@@ -152,29 +154,45 @@ export const JapanMapBoard: React.FC<JapanMapBoardProps> = ({
                       onTileTap(rb.id, 'region', e.clientX, e.clientY);
                     }}
                   >
-                    <rect
-                      x={rb.x}
-                      y={rb.y}
-                      width={rb.w}
-                      height={rb.h}
-                      rx={18}
-                      fill={rb.color}
-                      fillOpacity={0.28}
-                      stroke="#1E293B"
-                      strokeWidth={3}
-                      className="pref-shape"
-                    />
-                    <text
-                      x={rb.x + rb.w / 2}
-                      y={rb.y + rb.h / 2}
-                      className="pref-label"
-                      fontSize={22}
-                    >
-                      {rb.label}
-                    </text>
+                    {regPrefs.map((p) => (
+                      <path
+                        key={p.id}
+                        d={p.path}
+                        fill={isFever ? '#FEF08A' : rb.color}
+                        className="pref-shape"
+                      />
+                    ))}
                   </g>
                 );
               })}
+
+              {/* 地方名ラベル（常に最前面で読みやすく・タップ邪魔しない） */}
+              {ALL_JAPAN_REGION_META.map((rb) => (
+                <g key={`lbl_${rb.id}`} pointerEvents="none">
+                  <rect
+                    x={rb.lx - rb.label.length * 10 - 10}
+                    y={rb.ly - 14}
+                    width={rb.label.length * 20 + 20}
+                    height={26}
+                    rx={8}
+                    fill="#FFFFFF"
+                    fillOpacity={0.9}
+                    stroke="#1E293B"
+                    strokeWidth={2}
+                  />
+                  <text
+                    x={rb.lx}
+                    y={rb.ly}
+                    fontSize={16}
+                    fontWeight="900"
+                    fill="#1E293B"
+                    textAnchor="middle"
+                    dominantBaseline="central"
+                  >
+                    {rb.label}
+                  </text>
+                </g>
+              ))}
             </>
           ) : (
             <>
@@ -191,8 +209,30 @@ export const JapanMapBoard: React.FC<JapanMapBoardProps> = ({
                 />
               ))}
 
-              {/* ターゲット地方の都道府県（タップ可能） */}
-              {PREFECTURES.filter((p) => p.region === activeRegionId).map((p) => {
+              {/* 補助ヒットサークルを背面に配置（埼玉や東京など隣接県の本体ポリゴンを絶対に隠さない） */}
+              {targetPrefs
+                .filter((p) => p.hitRadius)
+                .map((p) => (
+                  <circle
+                    key={`hit_${p.id}`}
+                    cx={p.lx}
+                    cy={p.ly}
+                    r={p.hitRadius}
+                    className="pref-hit-helper cursor-pointer"
+                    onPointerDown={(e) => {
+                      e.preventDefault();
+                      onTileTap(p.id, 'pref', e.clientX, e.clientY);
+                    }}
+                    onPointerUp={(e) => {
+                      if (!onTileRelease) return;
+                      e.preventDefault();
+                      onTileRelease(p.id, 'pref', e.clientX, e.clientY);
+                    }}
+                  />
+                ))}
+
+              {/* ターゲット地方の都道府県（本体ポリゴンが最前面で正確に反応） */}
+              {targetPrefs.map((p) => {
                 const cls = `pref-group ${getGuideClass(p.id)} ${getFlashClass(p.id)}`;
                 const syncEntry = syncGuides.find((s) => s.tileId === p.id);
                 return (
@@ -203,20 +243,17 @@ export const JapanMapBoard: React.FC<JapanMapBoardProps> = ({
                       e.preventDefault();
                       onTileTap(p.id, 'pref', e.clientX, e.clientY);
                     }}
+                    onPointerUp={(e) => {
+                      if (!onTileRelease) return;
+                      e.preventDefault();
+                      onTileRelease(p.id, 'pref', e.clientX, e.clientY);
+                    }}
                   >
                     <path
                       d={p.path}
                       fill={isFever ? '#FEF08A' : p.color}
                       className="pref-shape"
                     />
-                    {p.hitRadius && (
-                      <circle
-                        cx={p.lx}
-                        cy={p.ly}
-                        r={p.hitRadius}
-                        className="pref-hit-helper"
-                      />
-                    )}
                     <text
                       x={p.lx}
                       y={p.ly}

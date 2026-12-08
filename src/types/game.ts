@@ -8,6 +8,15 @@ export type RegionId =
   | 'kyushu_okinawa'
   | 'all_japan';
 
+export type MinigameTheme =
+  | 'fireworks'
+  | 'baseball'
+  | 'shinkansen'
+  | 'takoyaki'
+  | 'peach'
+  | 'udon'
+  | 'coconut';
+
 export type PlayMode = 'solo' | 'coop_relay' | 'coop_sync';
 
 export type SpeedMode = 'slow' | 'normal' | 'fast';
@@ -53,6 +62,8 @@ export interface RegionInfo {
   kana: string;
   shortName: string;
   emoji: string;
+  minigameTitle: string;
+  minigameTheme: MinigameTheme | 'medley';
   color: string;
   accentColor: string;
   viewBox: string;
@@ -70,11 +81,8 @@ export interface StageInfo {
 }
 
 export interface SongSectionPattern {
-  /** 32 16th-note steps (2 bars of 16 steps) */
   melody: string[];
-  /** 32 16th-note steps of chords or '-' */
   harmony: (string[] | '-')[];
-  /** 32 16th-note steps of bass notes or '-' */
   bass: string[];
 }
 
@@ -92,9 +100,31 @@ export interface SongSpec {
   sections: Record<SongSectionName, SongSectionPattern>;
 }
 
-export interface CallItem {
-  /** Beat index within 1 bar: supports 0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5 */
-  beat: number;
+export type TargetVariant =
+  | 'normal'
+  | 'fast'
+  | 'curve'
+  | 'train_cross'
+  | 'train_far'
+  | 'train_tunnel'
+  | 'takoyaki_relay'
+  | 'firework_ignite'
+  | 'firework_burst'
+  | 'firework_rapid'
+  | 'fake_bowl'
+  | 'big_peach_1'
+  | 'big_peach_2'
+  | 'udon_chop'
+  | 'shisa_dance';
+
+export interface PitchTarget {
+  id: string;
+  /** Beat within Bar 0 when the object/cue starts */
+  launchBeat: number;
+  /** Beat relative to Bar 0 start when player must act (e.g. 2, 4, 4.5, 5, 5.5, 6, 6.5) */
+  hitBeat: number;
+  /** Beat relative to Bar 0 start for the "はいっ！" cue (-1 for silent tunnel prediction) */
+  haiBeat: number;
   kind: 'region' | 'pref';
   targetId: string;
   main: string;
@@ -104,13 +134,55 @@ export interface CallItem {
   owner: 1 | 2;
   prefObj?: Prefecture;
   regionObj?: RegionInfo;
-  speechText: string;
+  status: 'waiting' | 'flying' | 'holding' | 'perfect' | 'good' | 'miss';
+  variant?: TargetVariant;
+  slotIndex?: number;
+  /** Total takoyaki wells (2, 3, or 4) */
+  totalSlots?: number;
+  /** River or train lane index (0, 1, 2) */
+  laneIndex?: number;
+  /** Right train lane index (0, 1, 2) for Shinkansen crossing */
+  partnerLaneIndex?: number;
+  /** Fraction (0..1) of track visible before entering tunnel */
+  tunnelVisibleRatio?: number;
+  /** Exact beat when train dives into the tunnel */
+  tunnelEnterBeat?: number;
+  /** True on the first transparent-tunnel demo round */
+  isDemoGhost?: boolean;
+  cueLabel?: string;
+  isFake?: boolean;
+  launchPerfTime?: number;
+  hitPerfTime?: number;
 }
 
-export type RoundType = 'normal' | 'sync' | 'fever';
+export type RoundType =
+  | 'normal'
+  | 'double'
+  | 'fast'
+  | 'sync'
+  | 'slow_curve'
+  | 'firework_two_step'
+  | 'firework_starmine'
+  | 'tunnel_predict'
+  | 'shinkansen_adjacent'
+  | 'shinkansen_far'
+  | 'takoyaki_wave'
+  | 'takoyaki_offbeat2'
+  | 'takoyaki_syncopated3'
+  | 'takoyaki_double_offbeat'
+  | 'river_sort'
+  | 'river_all_fake'
+  | 'double_peach'
+  | 'triplet_udon'
+  | 'shisa_dance';
 
 export interface CharacterMood {
   state: 'idle' | 'happy' | 'oops' | 'fever';
   label: string;
   timestamp: number;
+}
+
+export interface ShisaCueStep {
+  beat: number;
+  syllable: string;
 }
